@@ -1,1714 +1,1482 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Hexforge Games - Turtle Winter Sandbox</title>
-    <!-- Tailwind CSS -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hexforge Games — Toon Winter Sandbox</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Three.js -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <!-- Google Fonts: Fredoka (Toon/Game) & Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        body {
-            margin: 0;
-            overflow: hidden;
-            font-family: 'Fredoka', 'Inter', sans-serif;
-            background-color: #0f172a;
+        :root {
+            --font-display: 'Fredoka', system-ui, sans-serif;
+            --font-sans: 'Inter', system-ui, sans-serif;
+        }
+        * {
+            box-sizing: border-box;
             user-select: none;
-            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #071324;
+            font-family: var(--font-sans);
+            color: #f8fafc;
+        }
+        .font-display {
+            font-family: var(--font-display);
+        }
+        #game-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
             touch-action: none;
         }
 
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
+        /* Intro Animation */
+        @keyframes hexSpinSlow {
+            0% { transform: rotate(0deg) scale(0.92); opacity: 0; }
+            25% { opacity: 1; }
+            100% { transform: rotate(360deg) scale(1); opacity: 1; }
+        }
+        @keyframes titleRise {
+            0% { transform: translateY(18px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes loadFill {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        .intro-hex {
+            animation: hexSpinSlow 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .intro-title {
+            animation: titleRise 0.9s ease-out 0.35s both;
+        }
+        .intro-bar-fill {
+            animation: loadFill 2.2s ease-in-out forwards;
         }
 
-        /* Hexforge Intro Animations */
-        @keyframes hexPulse {
-            0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.8)); }
-            50% { transform: scale(1.08) rotate(30deg); filter: drop-shadow(0 0 36px rgba(14, 165, 233, 1)); }
-        }
-
-        @keyframes textGlow {
-            0%, 100% { text-shadow: 0 0 12px rgba(56, 189, 248, 0.7), 0 4px 0 #0c4a6e; }
-            50% { text-shadow: 0 0 28px rgba(125, 211, 252, 1), 0 4px 0 #0284c7; }
-        }
-
-        .hex-logo {
-            animation: hexPulse 3s ease-in-out infinite;
-        }
-
-        .hex-title {
-            animation: textGlow 2.5s ease-in-out infinite;
-        }
-
-        /* Toon Button Styling */
-        .toon-btn {
-            border: 3px solid #1e293b;
-            box-shadow: 0 5px 0 #1e293b;
-            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
-        }
-        .toon-btn:hover {
-            filter: brightness(1.08);
-            transform: translateY(-2px);
-            box-shadow: 0 7px 0 #1e293b;
-        }
-        .toon-btn:active {
-            transform: translateY(4px);
-            box-shadow: 0 1px 0 #1e293b;
-        }
-
-        .toon-panel {
-            border: 3px solid #1e293b;
-            box-shadow: 0 8px 0 rgba(15, 23, 42, 0.85);
-        }
-
-        /* Voice Speaking Wave */
-        @keyframes speakPulse {
-            0%, 100% { transform: scale(1); opacity: 0.9; }
-            50% { transform: scale(1.25); opacity: 1; }
-        }
-        .speaking-active {
-            animation: speakPulse 0.4s ease-in-out infinite;
-            color: #4ade80 !important;
-            border-color: #22c55e !important;
-        }
-
-        /* Floating Name Tags */
-        .nametag {
-            position: absolute;
-            pointer-events: none;
-            transform: translate(-50%, -100%);
-            white-space: nowrap;
-            text-shadow: 1px 1px 0 #0f172a, -1px -1px 0 #0f172a, 1px -1px 0 #0f172a, -1px 1px 0 #0f172a;
-            font-weight: 700;
-            font-size: 13px;
-            z-index: 10;
-            transition: opacity 0.2s;
-        }
-
-        /* Custom Scrollbar for Cosmetics */
-        ::-webkit-scrollbar {
+        /* Custom Scrollbar for Wardrobe */
+        .wardrobe-scroll::-webkit-scrollbar {
             width: 6px;
         }
-        ::-webkit-scrollbar-track {
-            background: rgba(15, 23, 42, 0.2);
-            border-radius: 10px;
+        .wardrobe-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 999px;
         }
-        ::-webkit-scrollbar-thumb {
-            background: #38bdf8;
-            border-radius: 10px;
-        }
-
-        /* Touch controls */
-        .touch-pad {
-            background: rgba(255, 255, 255, 0.25);
-            border: 2px solid rgba(255, 255, 255, 0.5);
-            backdrop-filter: blur(4px);
+        .wardrobe-scroll::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.45);
+            border-radius: 999px;
         }
     </style>
 </head>
-<body class="bg-slate-900 text-white">
+<body>
+    <!-- 3D Sandbox Canvas -->
+    <canvas id="game-canvas"></canvas>
 
-    <!-- WebGL Canvas Container -->
-    <div id="game-container" class="fixed inset-0 w-full h-full"></div>
-
-    <!-- Floating Name Tags & Speaking Indicators Container -->
-    <div id="nametags-container" class="fixed inset-0 pointer-events-none overflow-hidden"></div>
-
-    <!-- 1. ANIMATED INTRO SCREEN: HEXFORGE GAMES -->
-    <div id="intro-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-slate-950 via-sky-950 to-slate-900 transition-opacity duration-1000">
-        <canvas id="intro-particles" class="absolute inset-0 pointer-events-none"></canvas>
-        
-        <div class="relative z-10 flex flex-col items-center text-center px-4">
-            <!-- Hexagon Forge SVG Logo -->
-            <div class="hex-logo mb-6">
-                <svg width="110" height="110" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <polygon points="50,4 93,27 93,73 50,96 7,73 7,27" fill="#0284c7" stroke="#e0f2fe" stroke-width="5" stroke-linejoin="round"/>
-                    <polygon points="50,18 80,35 80,65 50,82 20,65 20,35" fill="#0ea5e9" stroke="#bae6fd" stroke-width="2" stroke-linejoin="round"/>
-                    <path d="M50 30L64 40V60L50 70L36 60V40L50 30Z" fill="#f0f9ff"/>
-                    <circle cx="50" cy="50" r="8" fill="#0284c7"/>
-                </svg>
-            </div>
-            
-            <h1 class="hex-title text-5xl sm:text-7xl font-bold tracking-wider text-sky-300 uppercase">
-                Hexforge
-            </h1>
-            <p class="mt-1 text-2xl sm:text-3xl font-semibold tracking-[0.35em] text-white uppercase opacity-90">
-                Games
-            </p>
-            <div class="mt-8 w-48 h-2 bg-slate-800 rounded-full overflow-hidden border border-sky-400/50">
-                <div id="intro-progress" class="h-full bg-gradient-to-r from-sky-400 to-cyan-200 w-0 transition-all duration-300"></div>
-            </div>
-            <p class="mt-3 text-sky-200/80 text-sm tracking-widest uppercase animate-pulse">Forging Winter Sandbox...</p>
+    <!-- Hexforge Games Animated Intro Screen -->
+    <div id="intro-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-slate-950 via-[#081b33] to-sky-950 px-6 text-center transition-opacity duration-500">
+        <div class="relative mb-6 flex h-32 w-32 items-center justify-center">
+            <div class="absolute inset-0 rounded-full bg-cyan-400/20 blur-2xl"></div>
+            <svg class="intro-hex h-28 w-28 text-cyan-400 drop-shadow-[0_0_22px_rgba(34,211,238,0.65)]" viewBox="0 0 120 120" fill="none">
+                <polygon points="60,8 106,34 106,86 60,112 14,86 14,34" stroke="currentColor" stroke-width="6" fill="rgba(14, 116, 144, 0.22)" />
+                <polygon points="60,22 94,41 94,79 60,98 26,79 26,41" stroke="#fbbf24" stroke-width="3" stroke-dasharray="8 6" />
+                <path d="M44 68 L60 36 L76 68 L60 58 Z" fill="#f8fafc" />
+            </svg>
         </div>
 
-        <button id="skip-intro-btn" class="absolute bottom-8 right-8 text-xs uppercase tracking-widest text-sky-300/70 hover:text-white transition px-3 py-1 rounded-full border border-sky-400/30">
-            Skip Intro
+        <div class="intro-title">
+            <p class="text-xs font-semibold uppercase tracking-[0.38em] text-cyan-300">Presents</p>
+            <h1 class="font-display mt-1 bg-gradient-to-r from-white via-cyan-200 to-amber-200 bg-clip-text text-4xl font-bold tracking-wide text-transparent sm:text-6xl">
+                HEXFORGE GAMES
+            </h1>
+            <p class="mt-2 text-sm text-sky-200/80">Toon Winter Sandbox • FPV &amp; Third-Person</p>
+        </div>
+
+        <div class="mt-8 w-64 overflow-hidden rounded-full border border-white/15 bg-slate-900/80 p-1">
+            <div class="intro-bar-fill h-2 rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-amber-300"></div>
+        </div>
+
+        <button id="skip-intro-btn" type="button" class="mt-6 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-medium text-sky-100 backdrop-blur hover:bg-white/20 transition">
+            Skip Intro →
         </button>
     </div>
 
-    <!-- 2. MAIN MENU OVERLAY (Live 3D Scene Behind) -->
-    <div id="main-menu" class="fixed inset-0 z-30 pointer-events-none hidden flex-col justify-between p-4 sm:p-8">
+    <!-- Main Menu Overlay -->
+    <div id="main-menu" class="pointer-events-none fixed inset-0 z-30 hidden flex-col justify-between p-4 sm:p-8">
         <!-- Top Header -->
-        <div class="flex flex-wrap items-start justify-between gap-4">
-            <div class="pointer-events-auto">
-                <div class="inline-flex items-center gap-2 bg-slate-900/75 backdrop-blur-md px-4 py-1.5 rounded-full border-2 border-sky-400 mb-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span class="text-xs font-bold tracking-wider text-sky-200 uppercase">Hexforge Games • Multiplayer Live</span>
+        <div class="pointer-events-auto flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-white/15 bg-slate-950/65 px-5 py-3.5 backdrop-blur-xl shadow-2xl">
+            <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 to-emerald-500 text-slate-950 font-display font-bold text-lg shadow-lg">
+                    HF
                 </div>
-                <h1 class="text-4xl sm:text-6xl font-bold text-white drop-shadow-[0_5px_0_#0f172a] leading-tight">
-                    TURTLE <span class="text-red-400">WINTER</span><br/>
-                    <span class="text-sky-300">SANDBOX</span>
-                </h1>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-display text-lg font-bold tracking-wide text-white">HEXFORGE GAMES</span>
+                        <span class="rounded-full bg-rose-500/20 border border-rose-400/40 px-2 py-0.5 text-[11px] font-semibold text-rose-200">❄️ XMAS EDITION</span>
+                    </div>
+                    <p class="text-xs text-sky-200/75">5000×5000 Snowy World • Edge Toilets Respawn!</p>
+                </div>
             </div>
 
-            <!-- Live Player Count Badge -->
-            <div class="pointer-events-auto toon-panel bg-slate-900/85 backdrop-blur-md rounded-2xl px-4 py-2.5 flex items-center gap-3">
-                <div class="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#4ade80]"></div>
-                <div>
-                    <div class="text-xs text-slate-300 font-semibold uppercase tracking-wide">Online Turtles</div>
-                    <div id="online-count" class="text-lg font-bold text-white leading-none">6 / 16</div>
-                </div>
+            <div class="flex items-center gap-2">
+                <span id="menu-cloud-status" class="rounded-full border border-amber-300/30 bg-amber-400/10 px-3 py-1 text-xs font-medium text-amber-200">
+                    Standalone Mode
+                </span>
             </div>
         </div>
 
-        <!-- Bottom Action Buttons -->
-        <div class="flex flex-col sm:flex-row items-center sm:items-end justify-between gap-4">
-            <div class="pointer-events-auto flex flex-col gap-3 w-full sm:w-auto">
-                <!-- Room Code Multiplayer Panel -->
-                <div class="toon-panel bg-slate-900/90 backdrop-blur-md rounded-2xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                    <button id="host-room-btn" class="toon-btn bg-gradient-to-b from-emerald-400 to-emerald-600 text-slate-950 font-bold text-base px-5 py-2.5 rounded-xl cursor-pointer whitespace-nowrap">
-                        🎮 HOST GAME
-                    </button>
-                    <div class="flex items-center gap-2">
-                        <input id="join-code-input" type="text" maxlength="5" placeholder="CODE" class="bg-slate-950 text-amber-300 font-bold text-center tracking-widest uppercase px-3 py-2 rounded-xl border-2 border-slate-600 w-24 focus:outline-none focus:border-sky-400">
-                        <button id="join-room-btn" class="toon-btn bg-gradient-to-b from-amber-400 to-amber-600 text-slate-950 font-bold text-base px-5 py-2.5 rounded-xl cursor-pointer whitespace-nowrap">
-                            JOIN
+        <!-- Center / Side Cards -->
+        <div class="my-auto grid w-full max-w-6xl mx-auto grid-cols-1 gap-4 lg:grid-cols-12 items-end">
+            <!-- Play & Room Code Panel -->
+            <div class="pointer-events-auto rounded-3xl border border-white/15 bg-slate-950/72 p-5 sm:p-6 backdrop-blur-xl shadow-2xl lg:col-span-5">
+                <h2 class="font-display text-2xl font-bold text-white">Winter Playground</h2>
+                <p class="mt-1 text-xs sm:text-sm text-sky-200/80">
+                    Drag empty sky to orbit your character. Toggle shell, swap species, or join a multiplayer room code!
+                </p>
+
+                <button id="play-solo-btn" type="button" class="font-display mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-400 via-cyan-400 to-sky-400 px-6 py-3.5 text-lg font-bold text-slate-950 shadow-lg shadow-cyan-500/25 hover:brightness-105 active:scale-[0.99] transition">
+                    <span>▶ PLAY SANDBOX</span>
+                </button>
+
+                <!-- Room Code Multiplayer -->
+                <div class="mt-5 rounded-2xl border border-white/10 bg-slate-900/75 p-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-cyan-300">Room Code Multiplayer</span>
+                        <span class="text-[11px] text-slate-400">6-char code</span>
+                    </div>
+
+                    <div class="mt-2.5 flex gap-2">
+                        <input id="menu-room-input" type="text" maxlength="6" placeholder="ROOM CODE" class="w-full rounded-xl border border-white/15 bg-slate-950/90 px-3.5 py-2.5 font-display text-base font-bold uppercase tracking-[0.22em] text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none" />
+                        <button id="menu-host-btn" type="button" class="shrink-0 rounded-xl border border-amber-300/40 bg-amber-400/20 px-3.5 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-400/30 transition">
+                            HOST
                         </button>
+                    </div>
+
+                    <button id="menu-join-btn" type="button" class="mt-2.5 w-full rounded-xl bg-sky-500/25 border border-sky-400/40 px-4 py-2.5 text-sm font-semibold text-sky-100 hover:bg-sky-500/35 transition">
+                        Join Room &amp; Play
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Character & Cosmetics Customizer -->
+            <div class="pointer-events-auto rounded-3xl border border-white/15 bg-slate-950/72 p-5 sm:p-6 backdrop-blur-xl shadow-2xl lg:col-span-7">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-display text-xl font-bold text-white">Toon Character &amp; Xmas Cosmetics</h3>
+                    <button id="menu-shell-toggle" type="button" class="rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 transition">
+                        Shell: ON
+                    </button>
+                </div>
+
+                <!-- Species Selector -->
+                <div class="mt-4">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-sky-300">Character Species</label>
+                    <div id="species-buttons" class="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button data-species="turtle" type="button" class="species-btn rounded-xl border border-cyan-400 bg-cyan-400/25 px-3 py-2 text-xs font-bold text-white transition">🐢 Turtle</button>
+                        <button data-species="penguin" type="button" class="species-btn rounded-xl border border-white/15 bg-slate-900/70 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition">🐧 Penguin</button>
+                        <button data-species="dog" type="button" class="species-btn rounded-xl border border-white/15 bg-slate-900/70 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition">🐶 Dog</button>
+                        <button data-species="cat" type="button" class="species-btn rounded-xl border border-white/15 bg-slate-900/70 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition">🐱 Cat</button>
                     </div>
                 </div>
 
-                <!-- Secondary Menu Actions -->
-                <div class="flex flex-row gap-3">
-                    <button id="play-btn" class="toon-btn bg-gradient-to-b from-sky-400 to-sky-600 text-slate-950 font-bold text-base px-6 py-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer flex-1 sm:flex-none">
-                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                        SOLO
-                    </button>
-                    <button id="open-cosmetics-btn" class="toon-btn bg-gradient-to-b from-red-400 to-red-600 text-white font-bold text-base px-6 py-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer flex-1 sm:flex-none">
-                        <span>🎅</span> COSMETICS
-                    </button>
-                    <button id="open-settings-btn" class="toon-btn bg-slate-800 text-sky-200 font-bold text-base px-5 py-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer">
-                        <span>⚙️</span>
-                    </button>
+                <!-- Hats & Scarves -->
+                <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs font-semibold uppercase tracking-wider text-rose-300">Christmas Hat</label>
+                        <div id="hat-buttons" class="mt-2 flex flex-wrap gap-1.5">
+                            <button data-hat="santa" type="button" class="hat-btn rounded-xl border border-rose-400 bg-rose-500/25 px-3 py-1.5 text-xs font-semibold text-white">🎅 Santa</button>
+                            <button data-hat="antlers" type="button" class="hat-btn rounded-xl border border-white/15 bg-slate-900/70 px-3 py-1.5 text-xs font-semibold text-slate-200">🦌 Antlers</button>
+                            <button data-hat="elf" type="button" class="hat-btn rounded-xl border border-white/15 bg-slate-900/70 px-3 py-1.5 text-xs font-semibold text-slate-200">🧝 Elf</button>
+                            <button data-hat="none" type="button" class="hat-btn rounded-xl border border-white/15 bg-slate-900/70 px-3 py-1.5 text-xs font-semibold text-slate-200">None</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-semibold uppercase tracking-wider text-amber-300">Festive Scarf &amp; Back</label>
+                        <div class="mt-2 flex flex-wrap gap-1.5">
+                            <button id="cycle-scarf-btn" type="button" class="rounded-xl border border-amber-400/40 bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-500/30">
+                                Scarf: <span id="scarf-label">Candy Red</span>
+                            </button>
+                            <button id="cycle-back-btn" type="button" class="rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-100 hover:bg-emerald-500/30">
+                                Back: <span id="back-label">Gift Box</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
+        </div>
 
-            <!-- Menu Hint -->
-            <div class="hidden md:block bg-slate-900/70 backdrop-blur-sm border-2 border-slate-700 rounded-xl px-4 py-2 text-xs text-sky-200">
-                Host or Join with a 5-letter Room Code • Drag to orbit your standing turtle!
-            </div>
+        <!-- Bottom Hint -->
+        <div class="text-center text-xs text-sky-200/70">
+            WASD Move • Space Jump • V Camera (FPV / 3rd Person) • T or Mic Voice Lip-Sync
         </div>
     </div>
 
-    <!-- 3. COSMETICS WARDROBE DRAWER -->
-    <div id="cosmetics-panel" class="fixed top-4 right-4 bottom-4 w-80 max-w-[92vw] z-40 toon-panel bg-slate-900/95 backdrop-blur-md rounded-3xl p-5 hidden flex-col">
-        <div class="flex items-center justify-between border-b-2 border-slate-700 pb-3 mb-4">
-            <h2 class="text-2xl font-bold text-amber-300 flex items-center gap-2">
-                <span>🎄</span> Wardrobe
-            </h2>
-            <button id="close-cosmetics-btn" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-red-500 text-white font-bold flex items-center justify-center border-2 border-slate-600 transition cursor-pointer">✕</button>
+    <!-- In-Game HUD -->
+    <div id="game-hud" class="pointer-events-none fixed inset-0 z-20 hidden flex-col justify-between p-3 sm:p-5">
+        <!-- Top Bar -->
+        <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/70 px-3.5 py-2 backdrop-blur-md">
+                <button id="hud-menu-btn" type="button" class="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition">
+                    ☰ Menu
+                </button>
+                <span id="hud-cam-badge" class="rounded-xl bg-cyan-500/20 border border-cyan-400/35 px-2.5 py-1 text-xs font-semibold text-cyan-200">
+                    3rd Person
+                </span>
+                <span id="hud-pos-badge" class="hidden sm:inline-block rounded-xl bg-slate-900/80 px-2.5 py-1 text-xs font-mono text-slate-300">
+                    0, 0
+                </span>
+            </div>
+
+            <!-- Room & Player Count -->
+            <div class="pointer-events-auto flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/70 px-3.5 py-2 backdrop-blur-md">
+                <div id="hud-room-badge" class="hidden items-center gap-1.5 rounded-xl bg-amber-400/15 border border-amber-300/35 px-2.5 py-1 text-xs font-bold text-amber-200">
+                    <span>Room: <span id="hud-room-code">------</span></span>
+                    <button id="hud-copy-code-btn" type="button" class="rounded bg-amber-300/20 px-1.5 py-0.5 text-[10px] hover:bg-amber-300/35">Copy</button>
+                    <button id="hud-leave-room-btn" type="button" class="rounded bg-rose-500/30 px-1.5 py-0.5 text-[10px] text-rose-100 hover:bg-rose-500/45">Leave</button>
+                </div>
+                <span id="hud-players-count" class="rounded-xl bg-emerald-500/20 border border-emerald-400/35 px-2.5 py-1 text-xs font-semibold text-emerald-200">
+                    1 Online
+                </span>
+            </div>
         </div>
 
-        <div class="flex-1 overflow-y-auto space-y-5 pr-1">
-            <!-- Hats -->
-            <div>
-                <h3 class="text-xs uppercase tracking-wider text-sky-300 font-bold mb-2">Headgear</h3>
-                <div class="grid grid-cols-2 gap-2">
-                    <button data-hat="santa" class="cosmetic-hat-btn toon-btn bg-red-600/90 text-white text-sm py-2.5 px-2 rounded-xl cursor-pointer">🎅 Santa Hat</button>
-                    <button data-hat="antlers" class="cosmetic-hat-btn toon-btn bg-amber-700/90 text-white text-sm py-2.5 px-2 rounded-xl cursor-pointer">🦌 Antlers</button>
-                    <button data-hat="elf" class="cosmetic-hat-btn toon-btn bg-emerald-600/90 text-white text-sm py-2.5 px-2 rounded-xl cursor-pointer">🧝 Elf Hat</button>
-                    <button data-hat="none" class="cosmetic-hat-btn toon-btn bg-slate-700 text-slate-200 text-sm py-2.5 px-2 rounded-xl cursor-pointer">None</button>
-                </div>
+        <!-- Toast Banner -->
+        <div id="toast-banner" class="mx-auto hidden rounded-2xl border border-cyan-300/40 bg-slate-950/85 px-4 py-2 text-xs sm:text-sm font-semibold text-cyan-100 shadow-xl backdrop-blur-md">
+            Notification
+        </div>
+
+        <!-- Bottom Controls Bar -->
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <!-- Mobile Virtual D-Pad -->
+            <div class="pointer-events-auto grid grid-cols-3 gap-1.5 rounded-2xl border border-white/15 bg-slate-950/65 p-2 backdrop-blur-md md:hidden">
+                <div></div>
+                <button data-key="KeyW" type="button" class="touch-key flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-base font-bold active:bg-cyan-400 active:text-slate-950">▲</button>
+                <div></div>
+                <button data-key="KeyA" type="button" class="touch-key flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-base font-bold active:bg-cyan-400 active:text-slate-950">◀</button>
+                <button data-key="KeyS" type="button" class="touch-key flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-base font-bold active:bg-cyan-400 active:text-slate-950">▼</button>
+                <button data-key="KeyD" type="button" class="touch-key flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-base font-bold active:bg-cyan-400 active:text-slate-950">▶</button>
             </div>
 
-            <!-- Neck / Scarf -->
-            <div>
-                <h3 class="text-xs uppercase tracking-wider text-sky-300 font-bold mb-2">Neckwear</h3>
-                <div class="grid grid-cols-2 gap-2">
-                    <button data-neck="scarf-red" class="cosmetic-neck-btn toon-btn bg-red-500 text-white text-sm py-2.5 px-2 rounded-xl cursor-pointer">🧣 Festive Scarf</button>
-                    <button data-neck="bell" class="cosmetic-neck-btn toon-btn bg-amber-400 text-slate-900 text-sm py-2.5 px-2 rounded-xl cursor-pointer">🔔 Jingle Collar</button>
-                    <button data-neck="scarf-green" class="cosmetic-neck-btn toon-btn bg-emerald-500 text-slate-900 text-sm py-2.5 px-2 rounded-xl cursor-pointer">🧣 Mint Scarf</button>
-                    <button data-neck="none" class="cosmetic-neck-btn toon-btn bg-slate-700 text-slate-200 text-sm py-2.5 px-2 rounded-xl cursor-pointer">None</button>
-                </div>
-            </div>
-
-            <!-- Handheld / Back Accessory -->
-            <div>
-                <h3 class="text-xs uppercase tracking-wider text-sky-300 font-bold mb-2">Back Accessory</h3>
-                <div class="grid grid-cols-2 gap-2">
-                    <button data-back="candycane" class="cosmetic-back-btn toon-btn bg-pink-500 text-white text-sm py-2.5 px-2 rounded-xl cursor-pointer">🍬 Candy Cane</button>
-                    <button data-back="gift" class="cosmetic-back-btn toon-btn bg-sky-500 text-white text-sm py-2.5 px-2 rounded-xl cursor-pointer">🎁 Mini Gift</button>
-                    <button data-back="none" class="cosmetic-back-btn toon-btn bg-slate-700 text-slate-200 text-sm py-2.5 px-2 rounded-xl col-span-2 cursor-pointer">None</button>
-                </div>
-            </div>
-
-            <!-- Shell Color -->
-            <div>
-                <h3 class="text-xs uppercase tracking-wider text-sky-300 font-bold mb-2">Shell Paint & Toggle</h3>
-                <div class="flex items-center justify-between bg-slate-800/90 p-2.5 rounded-xl border-2 border-slate-700 mb-2.5">
-                    <span class="text-xs font-bold text-white">Wearable Shell</span>
-                    <button id="wardrobe-shell-toggle" class="toon-btn bg-emerald-500 text-slate-950 text-xs font-bold px-3 py-1 rounded-lg cursor-pointer">Shell: ON</button>
-                </div>
-                <div class="flex flex-wrap gap-2.5">
-                    <button data-color="#16a34a" class="shell-color-btn w-10 h-10 rounded-full border-3 border-white shadow-md cursor-pointer" style="background:#16a34a" title="Classic Green"></button>
-                    <button data-color="#dc2626" class="shell-color-btn w-10 h-10 rounded-full border-3 border-slate-700 shadow-md cursor-pointer" style="background:#dc2626" title="Santa Red"></button>
-                    <button data-color="#0284c7" class="shell-color-btn w-10 h-10 rounded-full border-3 border-slate-700 shadow-md cursor-pointer" style="background:#0284c7" title="Frost Blue"></button>
-                    <button data-color="#eab308" class="shell-color-btn w-10 h-10 rounded-full border-3 border-slate-700 shadow-md cursor-pointer" style="background:#eab308" title="Gold Star"></button>
-                    <button data-color="#9333ea" class="shell-color-btn w-10 h-10 rounded-full border-3 border-slate-700 shadow-md cursor-pointer" style="background:#9333ea" title="Plum"></button>
-                    <button data-color="#ec4899" class="shell-color-btn w-10 h-10 rounded-full border-3 border-slate-700 shadow-md cursor-pointer" style="background:#ec4899" title="Candy Pink"></button>
-                </div>
-            </div>
-
-            <!-- Character Species Selector: Turtle, Penguin, Dog, Cat -->
-            <div>
-                <h3 class="text-xs uppercase tracking-wider text-sky-300 font-bold mb-2">Character Species</h3>
-                <div class="grid grid-cols-2 gap-2">
-                    <button data-species="turtle" class="species-btn toon-btn bg-emerald-600 text-white text-sm py-2 px-2 rounded-xl cursor-pointer">🐢 Turtle</button>
-                    <button data-species="penguin" class="species-btn toon-btn bg-sky-600 text-white text-sm py-2 px-2 rounded-xl cursor-pointer">🐧 Penguin</button>
-                    <button data-species="dog" class="species-btn toon-btn bg-amber-600 text-white text-sm py-2 px-2 rounded-xl cursor-pointer">🐶 Dog</button>
-                    <button data-species="cat" class="species-btn toon-btn bg-pink-600 text-white text-sm py-2 px-2 rounded-xl cursor-pointer">🐱 Cat</button>
-                </div>
-            </div>
-
-            <!-- Quick Voice Test in Wardrobe -->
-            <div class="bg-slate-800/80 rounded-2xl p-3 border-2 border-slate-700">
-                <div class="text-xs font-bold text-emerald-300 uppercase mb-1.5">Test Turtle Mouth Sync</div>
-                <button id="wardrobe-test-voice-btn" class="toon-btn w-full bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-bold py-2 rounded-xl cursor-pointer">
-                    🗣️ Hold / Click to Test Voice
+            <!-- Action Buttons -->
+            <div class="pointer-events-auto mx-auto flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/15 bg-slate-950/75 px-3.5 py-2.5 backdrop-blur-xl shadow-2xl">
+                <button id="hud-cam-btn" type="button" class="rounded-xl border border-cyan-400/40 bg-cyan-500/20 px-3.5 py-2 text-xs font-bold text-cyan-100 hover:bg-cyan-500/30 transition">
+                    📷 Cam (V)
+                </button>
+                <button id="hud-shell-btn" type="button" class="rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-3.5 py-2 text-xs font-bold text-emerald-100 hover:bg-emerald-500/30 transition">
+                    🐢 Shell: ON
+                </button>
+                <button id="hud-species-btn" type="button" class="rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20 transition">
+                    Species: Turtle
+                </button>
+                <button id="hud-mic-btn" type="button" class="rounded-xl border border-sky-400/40 bg-sky-500/20 px-3.5 py-2 text-xs font-bold text-sky-100 hover:bg-sky-500/30 transition">
+                    🎤 Mic: OFF
+                </button>
+                <button id="hud-talk-btn" type="button" class="rounded-xl border border-amber-400/50 bg-amber-500/25 px-3.5 py-2 text-xs font-bold text-amber-100 active:bg-amber-400 active:text-slate-950 transition">
+                    👄 Hold Talk (T)
+                </button>
+                <button data-key="Space" type="button" class="touch-key rounded-xl border border-rose-400/40 bg-rose-500/20 px-3.5 py-2 text-xs font-bold text-rose-100 active:bg-rose-400 active:text-slate-950 md:hidden">
+                    ⬆ Jump
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- 4. SETTINGS MODAL -->
-    <div id="settings-panel" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
-        <div class="toon-panel bg-slate-900 rounded-3xl p-6 w-full max-w-md">
-            <div class="flex items-center justify-between border-b-2 border-slate-700 pb-3 mb-4">
-                <h2 class="text-2xl font-bold text-sky-300">⚙️ Settings</h2>
-                <button id="close-settings-btn" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-red-500 text-white font-bold flex items-center justify-center border-2 border-slate-600 transition cursor-pointer">✕</button>
-            </div>
-
-            <div class="space-y-4">
-                <div class="flex items-center justify-between bg-slate-800 p-3.5 rounded-2xl border-2 border-slate-700">
-                    <div>
-                        <div class="font-bold text-white">Player Name</div>
-                        <div class="text-xs text-slate-400">Shown above your turtle</div>
-                    </div>
-                    <input id="player-name-input" type="text" value="ShellFrost" maxlength="14" class="bg-slate-950 text-sky-300 font-bold text-sm px-3 py-1.5 rounded-xl border-2 border-slate-600 w-32 focus:outline-none focus:border-sky-400">
-                </div>
-
-                <div class="flex items-center justify-between bg-slate-800 p-3.5 rounded-2xl border-2 border-slate-700">
-                    <div>
-                        <div class="font-bold text-white">Voice Chat Microphone</div>
-                        <div class="text-xs text-slate-400">Moves turtle mouth as you speak</div>
-                    </div>
-                    <button id="settings-mic-toggle" class="toon-btn bg-slate-600 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">Enable Mic</button>
-                </div>
-
-                <div class="flex items-center justify-between bg-slate-800 p-3.5 rounded-2xl border-2 border-slate-700">
-                    <div>
-                        <div class="font-bold text-white">Default Camera</div>
-                        <div class="text-xs text-slate-400">Press V anytime in-game</div>
-                    </div>
-                    <button id="settings-cam-toggle" class="toon-btn bg-sky-500 text-slate-950 text-xs font-bold px-4 py-2 rounded-xl cursor-pointer">3rd Person</button>
-                </div>
-
-                <div class="flex items-center justify-between bg-slate-800 p-3.5 rounded-2xl border-2 border-slate-700">
-                    <div>
-                        <div class="font-bold text-white">Snowfall Density</div>
-                        <div class="text-xs text-slate-400">Winter particles</div>
-                    </div>
-                    <input id="snow-toggle" type="checkbox" checked class="w-5 h-5 accent-sky-400 cursor-pointer">
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 5. IN-GAME HUD -->
-    <div id="game-hud" class="fixed inset-0 z-20 pointer-events-none hidden">
-        <!-- Crosshair (Visible in FPV) -->
-        <div id="fpv-crosshair" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full border-2 border-white bg-sky-400/50 shadow"></div>
-
-        <!-- Top Left Controls & Status -->
-        <div class="absolute top-4 left-4 flex flex-wrap items-center gap-2 pointer-events-auto">
-            <button id="back-to-menu-btn" class="toon-btn bg-slate-900/85 text-white text-sm font-bold px-3.5 py-2 rounded-xl cursor-pointer">
-                🏠 Menu
-            </button>
-            <div id="hud-room-badge" class="hidden items-center gap-2 bg-slate-900/90 border-2 border-amber-400 rounded-xl px-3 py-1.5 shadow-lg">
-                <span class="text-xs text-slate-300 font-bold uppercase">Room</span>
-                <span id="hud-room-code" class="text-sm font-bold text-amber-300 tracking-widest">-----</span>
-                <button id="copy-room-btn" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold px-2 py-0.5 rounded-lg cursor-pointer transition">Copy</button>
-            </div>
-            <button id="hud-cosmetics-btn" class="toon-btn bg-red-500 text-white text-sm font-bold px-3.5 py-2 rounded-xl cursor-pointer">
-                🎅 Wardrobe
-            </button>
-            <button id="hud-shell-btn" class="toon-btn bg-emerald-400 text-slate-950 text-sm font-bold px-3.5 py-2 rounded-xl cursor-pointer">
-                🐚 Shell: ON
-            </button>
-            <button id="hud-cam-btn" class="toon-btn bg-sky-400 text-slate-950 text-sm font-bold px-3.5 py-2 rounded-xl cursor-pointer">
-                🎥 3rd Person (V)
-            </button>
-        </div>
-
-        <!-- Top Right Voice Status -->
-        <div class="absolute top-4 right-4 flex items-center gap-2 pointer-events-auto">
-            <button id="hud-test-voice-btn" class="toon-btn bg-indigo-500 text-white text-xs sm:text-sm font-bold px-3 py-2 rounded-xl cursor-pointer">
-                🗣️ Talk (T)
-            </button>
-            <button id="hud-mic-btn" class="toon-btn bg-slate-800 text-slate-200 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl flex items-center gap-2 cursor-pointer">
-                <span id="mic-icon">🎙️</span>
-                <span id="mic-label">Mic Off</span>
-            </button>
-        </div>
-
-        <!-- Voice Volume Meter Bar -->
-        <div id="voice-meter-wrap" class="absolute top-16 right-4 w-36 bg-slate-900/80 border-2 border-slate-700 rounded-full h-3 overflow-hidden hidden">
-            <div id="voice-meter-bar" class="h-full bg-gradient-to-r from-emerald-400 to-lime-300 w-0 transition-all duration-75"></div>
-        </div>
-
-        <!-- Bottom Desktop Hint -->
-        <div class="hidden md:flex absolute bottom-4 left-1/2 -translate-x-1/2 bg-slate-900/75 backdrop-blur-sm border-2 border-slate-700 rounded-2xl px-4 py-2 text-xs text-sky-100 gap-4">
-            <span><kbd class="bg-slate-700 px-1.5 py-0.5 rounded font-bold">WASD</kbd> Move</span>
-            <span><kbd class="bg-slate-700 px-1.5 py-0.5 rounded font-bold">SPACE</kbd> Jump</span>
-            <span><kbd class="bg-slate-700 px-1.5 py-0.5 rounded font-bold">V</kbd> FPV / 3rd Person</span>
-            <span><kbd class="bg-slate-700 px-1.5 py-0.5 rounded font-bold">T</kbd> Test Mouth Sync</span>
-            <span><kbd class="bg-slate-700 px-1.5 py-0.5 rounded font-bold">Click & Drag</kbd> Look</span>
-        </div>
-
-        <!-- Mobile Touch Controls -->
-        <div class="md:hidden absolute bottom-5 left-5 right-5 flex justify-between items-end pointer-events-none">
-            <!-- D-Pad -->
-            <div class="pointer-events-auto grid grid-cols-3 gap-1.5">
-                <div></div>
-                <button id="touch-up" class="touch-pad w-12 h-12 rounded-xl flex items-center justify-center text-xl font-bold active:bg-white/50">▲</button>
-                <div></div>
-                <button id="touch-left" class="touch-pad w-12 h-12 rounded-xl flex items-center justify-center text-xl font-bold active:bg-white/50">◀</button>
-                <button id="touch-down" class="touch-pad w-12 h-12 rounded-xl flex items-center justify-center text-xl font-bold active:bg-white/50">▼</button>
-                <button id="touch-right" class="touch-pad w-12 h-12 rounded-xl flex items-center justify-center text-xl font-bold active:bg-white/50">▶</button>
-            </div>
-
-            <!-- Jump Button -->
-            <button id="touch-jump" class="pointer-events-auto toon-btn bg-emerald-400 text-slate-950 font-bold w-16 h-16 rounded-full text-sm flex items-center justify-center">
-                JUMP
-            </button>
-        </div>
-
-        <!-- Toast Message Box -->
-        <div id="toast-msg" class="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-900/90 border-2 border-sky-400 text-sky-200 px-4 py-2 rounded-xl text-sm font-bold opacity-0 transition-opacity duration-300 pointer-events-none">
-            Camera switched!
-        </div>
-    </div>
-
     <script>
-        // ============================================================
-        // 1. INTRO PARTICLE CANVAS & TRANSITION LOGIC
-        // ============================================================
-        (function initIntroParticles() {
-            const pCanvas = document.getElementById('intro-particles');
-            const ctx = pCanvas.getContext('2d');
-            let particles = [];
+        // =========================================================================
+        // GLOBALS & STATE
+        // =========================================================================
+        const MAP_HALF_SIZE = 2500; // 5000 x 5000 world (-2500 to +2500)
+        const TOILET_TRIGGER_RADIUS = 130;
 
-            function resizeIntro() {
-                pCanvas.width = window.innerWidth;
-                pCanvas.height = window.innerHeight;
-            }
-            window.addEventListener('resize', resizeIntro);
-            resizeIntro();
-
-            for (let i = 0; i < 90; i++) {
-                particles.push({
-                    x: Math.random() * pCanvas.width,
-                    y: Math.random() * pCanvas.height,
-                    r: Math.random() * 3.5 + 1,
-                    vy: Math.random() * 1.4 + 0.4,
-                    vx: (Math.random() - 0.5) * 0.8,
-                    color: Math.random() > 0.3 ? 'rgba(224,242,254,0.85)' : 'rgba(56,189,248,0.9)'
-                });
-            }
-
-            let running = true;
-            function draw() {
-                if (!running) return;
-                ctx.clearRect(0, 0, pCanvas.width, pCanvas.height);
-                for (let p of particles) {
-                    p.x += p.vx;
-                    p.y += p.vy;
-                    if (p.y > pCanvas.height) { p.y = -5; p.x = Math.random() * pCanvas.width; }
-                    if (p.x > pCanvas.width) p.x = 0;
-                    if (p.x < 0) p.x = pCanvas.width;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                    ctx.fillStyle = p.color;
-                    ctx.fill();
-                }
-                requestAnimationFrame(draw);
-            }
-            draw();
-
-            const bar = document.getElementById('intro-progress');
-            let pct = 0;
-            const progInterval = setInterval(() => {
-                pct += 8 + Math.random() * 12;
-                if (pct >= 100) {
-                    pct = 100;
-                    bar.style.width = '100%';
-                    clearInterval(progInterval);
-                    setTimeout(finishIntro, 450);
-                } else {
-                    bar.style.width = pct + '%';
-                }
-            }, 180);
-
-            function finishIntro() {
-                const intro = document.getElementById('intro-screen');
-                if (intro.classList.contains('hidden')) return;
-                intro.style.opacity = '0';
-                setTimeout(() => {
-                    intro.classList.add('hidden');
-                    running = false;
-                    document.getElementById('main-menu').classList.remove('hidden');
-                    document.getElementById('main-menu').classList.add('flex');
-                }, 800);
-            }
-
-            document.getElementById('skip-intro-btn').addEventListener('click', () => {
-                clearInterval(progInterval);
-                finishIntro();
-            });
-        })();
-
-        // ============================================================
-        // 2. THREE.JS SCENE, TOON MATERIALS & WINTER SANDBOX WORLD
-        // ============================================================
         let scene, camera, renderer;
-        let playerTurtle, playerState;
-        let remotePlayers = {}; // keyed by uid
+        let playerGroup, headGroup, jawMesh, leftArm, rightArm, leftLeg, rightLeg, shellMesh, hatGroup, scarfMesh, backProp;
+        let snowPoints;
+        let toilets = [];
+
+        let introDismissed = false;
+        let inGame = false;
+        let cameraMode = 'third'; // 'third' | 'first'
         let activeRoomCode = null;
-        let multiplayerAPI = null;
-        let currentUserId = 'local_' + Math.random().toString(36).slice(2, 9);
-        let syncInterval = null;
         let unsubscribeRoom = null;
-        let snowSystem, snowEnabled = true;
-        let platforms = [];
-        let gameMode = 'menu'; // 'menu' | 'playing'
-        let cameraMode = 'third'; // 'third' | 'fpv'
+        let syncInterval = null;
+
+        let currentUserId = 'player_' + Math.random().toString(36).slice(2, 8);
+        window.currentUserId = currentUserId;
+
+        const remotePlayers = new Map();
+
+        const speciesList = ['turtle', 'penguin', 'dog', 'cat'];
+        const scarfPresets = [
+            { name: 'Candy Red', color: 0xef4444 },
+            { name: 'Mint Gold', color: 0x10b981 },
+            { name: 'Ice Blue', color: 0x38bdf8 },
+            { name: 'Festive Berry', color: 0xec4899 }
+        ];
+        const backPresets = [
+            { name: 'Gift Box', type: 'gift' },
+            { name: 'Candy Cane', type: 'cane' },
+            { name: 'None', type: 'none' }
+        ];
+
+        const cosmetics = {
+            species: 'turtle',
+            shellOn: true,
+            hat: 'santa',
+            scarfIdx: 0,
+            backIdx: 0
+        };
+
+        const playerState = {
+            x: 0,
+            y: 0,
+            z: 0,
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            yaw: 0,
+            pitch: 0,
+            onGround: true,
+            moving: false,
+            jumping: false,
+            flushing: false,
+            flushTimer: 0
+        };
+
+        // Orbit & Camera controls
+        let orbitYaw = 0;
+        let orbitPitch = 0.28;
+        let orbitDistance = 8.5;
+        let isDraggingLook = false;
+        let lastPointerX = 0;
+        let lastPointerY = 0;
+        let dragMoved = false;
 
         // Input state
-        const keys = {};
-        let yaw = 0;
-        let pitch = 0.25;
-        let isDragging = false;
-        let prevMouse = { x: 0, y: 0 };
+        const keysPressed = new Set();
 
-        // Menu Orbit angle
-        let menuOrbitAngle = 0.6;
-
-        // Voice / Lip Sync State
-        let micEnabled = false;
+        // Voice / Lip-Sync state
         let audioCtx = null;
         let analyser = null;
         let micStream = null;
-        let dataArray = null;
-        let currentVoiceVolume = 0;
-        let simulatedTalkTimer = 0;
-        let isHoldingTestTalk = false;
+        let micEnabled = false;
+        let holdTalking = false;
+        let isTalking = false;
+        let mouthOpenAmount = 0;
 
-        // Toon Gradient Texture Helper (Cel-shading)
-        function createToonGradient() {
-            const canvas = document.createElement('canvas');
-            canvas.width = 4;
-            canvas.height = 1;
-            const ctx = canvas.getContext('2d');
-            const colors = ['#64748b', '#94a3b8', '#cbd5e1', '#f8fafc'];
-            colors.forEach((c, i) => {
-                ctx.fillStyle = c;
-                ctx.fillRect(i, 0, 1, 1);
+        // Multiplayer fallback API (upgraded by Firebase module when configured)
+        window.multiplayerAPI = window.multiplayerAPI || {
+            ready: true,
+            hasCloud: false,
+            async joinRoom(code) {
+                activeRoomCode = code;
+                updateOnlineCountUI();
+            },
+            leaveRoom() {
+                if (unsubscribeRoom) {
+                    try { unsubscribeRoom(); } catch (e) {}
+                    unsubscribeRoom = null;
+                }
+                if (syncInterval) {
+                    clearInterval(syncInterval);
+                    syncInterval = null;
+                }
+                remotePlayers.forEach((p) => {
+                    if (p.group && scene) scene.remove(p.group);
+                });
+                remotePlayers.clear();
+                updateOnlineCountUI();
+            }
+        };
+        let multiplayerAPI = window.multiplayerAPI;
+
+        // =========================================================================
+        // UI HELPERS
+        // =========================================================================
+        let toastTimeout = null;
+        function showToast(message) {
+            const el = document.getElementById('toast-banner');
+            if (!el) return;
+            el.textContent = message;
+            el.classList.remove('hidden');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                el.classList.add('hidden');
+            }, 2800);
+        }
+
+        function updateOnlineCountUI() {
+            const countEl = document.getElementById('hud-players-count');
+            const total = 1 + remotePlayers.size;
+            if (countEl) {
+                countEl.textContent = activeRoomCode ? `${total} in Room` : `${total} Solo`;
+            }
+        }
+
+        function syncCosmeticsUI() {
+            document.querySelectorAll('.species-btn').forEach((btn) => {
+                const active = btn.dataset.species === cosmetics.species;
+                btn.className = active
+                    ? 'species-btn rounded-xl border border-cyan-400 bg-cyan-400/25 px-3 py-2 text-xs font-bold text-white transition'
+                    : 'species-btn rounded-xl border border-white/15 bg-slate-900/70 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition';
             });
-            const tex = new THREE.CanvasTexture(canvas);
+
+            document.querySelectorAll('.hat-btn').forEach((btn) => {
+                const active = btn.dataset.hat === cosmetics.hat;
+                btn.className = active
+                    ? 'hat-btn rounded-xl border border-rose-400 bg-rose-500/25 px-3 py-1.5 text-xs font-semibold text-white'
+                    : 'hat-btn rounded-xl border border-white/15 bg-slate-900/70 px-3 py-1.5 text-xs font-semibold text-slate-200';
+            });
+
+            const shellText = cosmetics.shellOn ? 'Shell: ON' : 'Shell: OFF';
+            const menuShellBtn = document.getElementById('menu-shell-toggle');
+            const hudShellBtn = document.getElementById('hud-shell-btn');
+            if (menuShellBtn) menuShellBtn.textContent = shellText;
+            if (hudShellBtn) hudShellBtn.textContent = `🐢 ${shellText}`;
+
+            const hudSpeciesBtn = document.getElementById('hud-species-btn');
+            if (hudSpeciesBtn) {
+                const label = cosmetics.species.charAt(0).toUpperCase() + cosmetics.species.slice(1);
+                hudSpeciesBtn.textContent = `Species: ${label}`;
+            }
+
+            const scarfLabel = document.getElementById('scarf-label');
+            if (scarfLabel) scarfLabel.textContent = scarfPresets[cosmetics.scarfIdx].name;
+
+            const backLabel = document.getElementById('back-label');
+            if (backLabel) backLabel.textContent = backPresets[cosmetics.backIdx].name;
+        }
+
+        function dismissIntro() {
+            if (introDismissed) return;
+            introDismissed = true;
+            const intro = document.getElementById('intro-overlay');
+            const menu = document.getElementById('main-menu');
+            if (intro) {
+                intro.style.opacity = '0';
+                setTimeout(() => {
+                    intro.classList.add('hidden');
+                }, 450);
+            }
+            if (menu && !inGame) {
+                menu.classList.remove('hidden');
+                menu.classList.add('flex');
+            }
+        }
+
+        function openMainMenu() {
+            inGame = false;
+            document.getElementById('game-hud').classList.add('hidden');
+            document.getElementById('game-hud').classList.remove('flex');
+            const menu = document.getElementById('main-menu');
+            menu.classList.remove('hidden');
+            menu.classList.add('flex');
+            orbitDistance = 7.2;
+            orbitPitch = 0.22;
+        }
+
+        function startGame() {
+            inGame = true;
+            const menu = document.getElementById('main-menu');
+            menu.classList.add('hidden');
+            menu.classList.remove('flex');
+            const hud = document.getElementById('game-hud');
+            hud.classList.remove('hidden');
+            hud.classList.add('flex');
+            applyCameraMode();
+            updateOnlineCountUI();
+        }
+
+        function applyCameraMode() {
+            const badge = document.getElementById('hud-cam-badge');
+            if (cameraMode === 'first') {
+                if (badge) badge.textContent = 'First-Person (FPV)';
+                if (playerGroup) playerGroup.visible = false;
+            } else {
+                if (badge) badge.textContent = '3rd Person';
+                if (playerGroup) playerGroup.visible = true;
+                orbitDistance = 8.5;
+            }
+        }
+
+        // =========================================================================
+        // TOON MATERIAL & CHARACTER BUILDER
+        // =========================================================================
+        function createToonGradient() {
+            const colors = new Uint8Array([95, 165, 255]);
+            const tex = new THREE.DataTexture(colors, colors.length, 1, THREE.LuminanceFormat);
             tex.minFilter = THREE.NearestFilter;
             tex.magFilter = THREE.NearestFilter;
+            tex.needsUpdate = true;
             return tex;
         }
         const sharedToonGradient = createToonGradient();
 
-        function toonMat(hexColor, extra = {}) {
+        function toonMat(colorHex) {
             return new THREE.MeshToonMaterial({
-                color: new THREE.Color(hexColor),
-                gradientMap: sharedToonGradient,
-                ...extra
+                color: colorHex,
+                gradientMap: sharedToonGradient
             });
         }
 
-        function addOutline(mesh, scale = 1.06, color = 0x1e293b) {
-            const outMat = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
+        function addOutline(mesh, scale = 1.06, colorHex = 0x09111e) {
+            if (!mesh || !mesh.geometry) return;
+            const outMat = new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.BackSide });
             const outline = new THREE.Mesh(mesh.geometry, outMat);
             outline.scale.setScalar(scale);
             mesh.add(outline);
-            return outline;
         }
 
-        // Helper: Build a charming STANDING Bipedal Toon Character (Turtle, Penguin, Dog, or Cat)
-        function createToonTurtle(options = {}) {
-            const group = new THREE.Group();
-            const species = options.species || 'turtle';
-            const speciesPalette = {
-                turtle: { skin: '#4ade80', shell: '#16a34a', belly: '#fde047' },
-                penguin: { skin: '#1e293b', shell: '#38bdf8', belly: '#f8fafc' },
-                dog: { skin: '#d97706', shell: '#b45309', belly: '#fef3c7' },
-                cat: { skin: '#fb923c', shell: '#ea580c', belly: '#fff7ed' }
-            };
-            const pal = speciesPalette[species] || speciesPalette.turtle;
-            const shellColor = options.shellColor || pal.shell;
-            const skinColor = options.skinColor || pal.skin;
-            const skinMat = toonMat(skinColor);
-            const shellMat = toonMat(shellColor);
+        function getSpeciesPalette(species) {
+            switch (species) {
+                case 'penguin':
+                    return { body: 0x1e293b, belly: 0xf8fafc, limb: 0x1e293b, beakOrSnout: 0xf59e0b, shell: 0x0284c7 };
+                case 'dog':
+                    return { body: 0xd97706, belly: 0xfef3c7, limb: 0xb45309, beakOrSnout: 0xfde68a, shell: 0x78350f };
+                case 'cat':
+                    return { body: 0x94a3b8, belly: 0xf1f5f9, limb: 0x64748b, beakOrSnout: 0xfda4af, shell: 0x475569 };
+                case 'turtle':
+                default:
+                    return { body: 0x22c55e, belly: 0xfef08a, limb: 0x16a34a, beakOrSnout: 0x4ade80, shell: 0x15803d };
+            }
+        }
 
-            // Body / Torso (Upright)
-            const bodyPivot = new THREE.Group();
-            bodyPivot.position.y = 0.85;
-            group.add(bodyPivot);
+        function buildToonCharacter(specCosmetics) {
+            const pal = getSpeciesPalette(specCosmetics.species);
+            const root = new THREE.Group();
 
-            const torsoGeo = new THREE.CylinderGeometry(0.68, 0.78, 1.35, 14);
-            const torso = new THREE.Mesh(torsoGeo, skinMat);
-            torso.position.y = 0.65;
+            // Torso
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.65, 1.05), toonMat(pal.body));
+            torso.position.y = 1.95;
             torso.castShadow = true;
-            addOutline(torso, 1.07);
-            bodyPivot.add(torso);
+            addOutline(torso, 1.05);
+            root.add(torso);
 
-            // Front Belly Plate
-            const bellyGeo = new THREE.BoxGeometry(0.95, 1.15, 0.35);
-            const belly = new THREE.Mesh(bellyGeo, toonMat(pal.belly));
-            belly.position.set(0, 0.64, 0.56);
-            addOutline(belly, 1.06);
-            bodyPivot.add(belly);
+            // Belly patch
+            const belly = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.25, 0.25), toonMat(pal.belly));
+            belly.position.set(0, 1.9, 0.48);
+            root.add(belly);
 
-            // Removable Shell worn on the BACK
-            const shellGroup = new THREE.Group();
-            shellGroup.position.set(0, 0.68, -0.35);
-            bodyPivot.add(shellGroup);
+            // Removable Shell
+            const cShell = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 1.55, 12, 1, false, 0, Math.PI), toonMat(pal.shell));
+            cShell.rotation.z = Math.PI / 2;
+            cShell.rotation.y = -Math.PI / 2;
+            cShell.position.set(0, 1.98, -0.52);
+            cShell.visible = Boolean(specCosmetics.shellOn);
+            addOutline(cShell, 1.05);
+            root.add(cShell);
 
-            const shellGeo = new THREE.SphereGeometry(0.95, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58);
-            const shell = new THREE.Mesh(shellGeo, shellMat);
-            shell.rotation.x = -Math.PI / 2;
-            shell.scale.set(0.95, 0.75, 1.1);
-            shell.castShadow = true;
-            addOutline(shell, 1.06);
-            shellGroup.add(shell);
+            // Head Group
+            const cHead = new THREE.Group();
+            cHead.position.set(0, 3.25, 0.12);
+            root.add(cHead);
 
-            // Shell Rim around the back shell
-            const rimGeo = new THREE.TorusGeometry(0.88, 0.14, 8, 20);
-            const rim = new THREE.Mesh(rimGeo, toonMat('#fef08a'));
-            rim.scale.set(0.95, 1.1, 1.0);
-            rim.position.z = 0.03;
-            addOutline(rim, 1.08);
-            shellGroup.add(rim);
+            const headBox = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.15, 1.2), toonMat(pal.body));
+            headBox.castShadow = true;
+            addOutline(headBox, 1.05);
+            cHead.add(headBox);
 
-            // Head Group (Upright on top of torso)
-            const headGroup = new THREE.Group();
-            headGroup.position.set(0, 1.78, 0.08);
-            bodyPivot.add(headGroup);
+            // Species ear / beak / snout accents
+            if (specCosmetics.species === 'dog' || specCosmetics.species === 'cat') {
+                const earGeo = specCosmetics.species === 'cat'
+                    ? new THREE.ConeGeometry(0.28, 0.6, 4)
+                    : new THREE.BoxGeometry(0.32, 0.65, 0.25);
+                const leftEar = new THREE.Mesh(earGeo, toonMat(pal.limb));
+                leftEar.position.set(-0.46, 0.78, 0.05);
+                if (specCosmetics.species === 'dog') leftEar.rotation.z = 0.35;
+                cHead.add(leftEar);
 
-            // Upper Head
-            const headGeo = new THREE.SphereGeometry(0.56, 16, 14);
-            const head = new THREE.Mesh(headGeo, skinMat);
-            head.scale.set(1, 0.94, 1.08);
-            head.castShadow = true;
-            addOutline(head, 1.08);
-            headGroup.add(head);
+                const rightEar = new THREE.Mesh(earGeo, toonMat(pal.limb));
+                rightEar.position.set(0.46, 0.78, 0.05);
+                if (specCosmetics.species === 'dog') rightEar.rotation.z = -0.35;
+                cHead.add(rightEar);
+            }
 
-            // Species-specific ears / beak / snout details
-            if (species === 'dog' || species === 'cat') {
-                [-1, 1].forEach(side => {
-                    const ear = new THREE.Mesh(
-                        species === 'cat' ? new THREE.ConeGeometry(0.22, 0.46, 8) : new THREE.BoxGeometry(0.24, 0.46, 0.16),
-                        toonMat(species === 'cat' ? '#ea580c' : '#92400e')
-                    );
-                    ear.position.set(side * 0.36, 0.56, 0.04);
-                    ear.rotation.z = side * (species === 'cat' ? -0.25 : 0.35);
-                    addOutline(ear, 1.09);
-                    headGroup.add(ear);
+            // Eyes
+            const eyeGeo = new THREE.BoxGeometry(0.24, 0.28, 0.12);
+            const pupilGeo = new THREE.BoxGeometry(0.12, 0.16, 0.14);
+            const leftEye = new THREE.Mesh(eyeGeo, toonMat(0xffffff));
+            leftEye.position.set(-0.3, 0.16, 0.58);
+            const leftPupil = new THREE.Mesh(pupilGeo, toonMat(0x090d16));
+            leftPupil.position.set(0, 0, 0.02);
+            leftEye.add(leftPupil);
+            cHead.add(leftEye);
+
+            const rightEye = new THREE.Mesh(eyeGeo, toonMat(0xffffff));
+            rightEye.position.set(0.3, 0.16, 0.58);
+            const rightPupil = new THREE.Mesh(pupilGeo, toonMat(0x090d16));
+            rightPupil.position.set(0, 0, 0.02);
+            rightEye.add(rightPupil);
+            cHead.add(rightEye);
+
+            // Visible Mouth Cavity & Articulated Jaw for Lip-Sync
+            const mouthDark = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.28, 0.25), toonMat(0x2a0812));
+            mouthDark.position.set(0, -0.24, 0.52);
+            cHead.add(mouthDark);
+
+            const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.2), toonMat(0xfb7185));
+            tongue.position.set(0, -0.3, 0.56);
+            cHead.add(tongue);
+
+            const cJaw = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.2, 0.65), toonMat(pal.beakOrSnout));
+            cJaw.position.set(0, -0.34, 0.34);
+            addOutline(cJaw, 1.06);
+            cHead.add(cJaw);
+
+            // Christmas Hat
+            const cHat = new THREE.Group();
+            cHat.position.set(0, 0.62, 0.04);
+            cHead.add(cHat);
+
+            if (specCosmetics.hat === 'santa') {
+                const brim = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.22, 1.32), toonMat(0xffffff));
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(0.68, 0.95, 10), toonMat(0xef4444));
+                cone.position.set(0, 0.52, -0.05);
+                cone.rotation.x = -0.25;
+                const pom = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), toonMat(0xffffff));
+                pom.position.set(0, 0.96, -0.22);
+                cHat.add(brim, cone, pom);
+            } else if (specCosmetics.hat === 'antlers') {
+                [-0.38, 0.38].forEach((xPos, idx) => {
+                    const dir = idx === 0 ? -1 : 1;
+                    const mainBranch = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.78, 6), toonMat(0x92400e));
+                    mainBranch.position.set(xPos, 0.36, 0);
+                    mainBranch.rotation.z = -dir * 0.25;
+                    const tine = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.36, 6), toonMat(0xb45309));
+                    tine.position.set(xPos + dir * 0.16, 0.52, 0.05);
+                    tine.rotation.z = -dir * 0.85;
+                    cHat.add(mainBranch, tine);
                 });
-                const nose = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), toonMat('#1e293b'));
-                nose.position.set(0, 0.05, 0.62);
-                headGroup.add(nose);
-            } else if (species === 'penguin') {
-                const beakTop = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 8), toonMat('#f59e0b'));
-                beakTop.rotation.x = Math.PI / 2;
-                beakTop.position.set(0, 0.04, 0.66);
-                addOutline(beakTop, 1.1);
-                headGroup.add(beakTop);
+            } else if (specCosmetics.hat === 'elf') {
+                const band = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.2, 1.28), toonMat(0xfbbf24));
+                const cap = new THREE.Mesh(new THREE.ConeGeometry(0.65, 0.9, 10), toonMat(0x16a34a));
+                cap.position.set(0, 0.48, -0.04);
+                const bell = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), toonMat(0xfef08a));
+                bell.position.set(0, 0.92, -0.08);
+                cHat.add(band, cap, bell);
             }
 
-            // Clearly Visible Dark Mouth Cavity & Articulated Lower Jaw (Opens for Voice Chat!)
-            const mouthCavity = new THREE.Mesh(
-                new THREE.BoxGeometry(0.52, 0.28, 0.36),
-                new THREE.MeshBasicMaterial({ color: 0x2a0408 })
-            );
-            mouthCavity.position.set(0, -0.14, 0.42);
-            headGroup.add(mouthCavity);
+            // Festive Scarf
+            const scarfColor = scarfPresets[specCosmetics.scarfIdx % scarfPresets.length].color;
+            const cScarf = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.26, 1.16), toonMat(scarfColor));
+            cScarf.position.set(0, 2.74, 0.03);
+            addOutline(cScarf, 1.05);
+            root.add(cScarf);
 
-            const jawPivot = new THREE.Group();
-            jawPivot.position.set(0, -0.16, 0.12);
-            headGroup.add(jawPivot);
+            // Back Accessory
+            const cBack = new THREE.Group();
+            cBack.position.set(0, 2.1, -0.95);
+            root.add(cBack);
 
-            const jawGeo = new THREE.SphereGeometry(0.46, 14, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55);
-            const jaw = new THREE.Mesh(jawGeo, skinMat);
-            jaw.scale.set(0.98, 0.78, 1.12);
-            addOutline(jaw, 1.09);
-            jawPivot.add(jaw);
+            const backPreset = backPresets[specCosmetics.backIdx % backPresets.length];
+            if (backPreset.type === 'gift') {
+                const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.42), toonMat(0xe11d48));
+                const ribbonV = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.64, 0.45), toonMat(0xfacc15));
+                const ribbonH = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.14, 0.45), toonMat(0xfacc15));
+                cBack.add(box, ribbonV, ribbonH);
+            } else if (backPreset.type === 'cane') {
+                const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.4, 8), toonMat(0xffffff));
+                stick.rotation.z = 0.25;
+                const tip = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.09, 8, 12, Math.PI), toonMat(0xef4444));
+                tip.position.set(-0.18, 0.68, 0);
+                tip.rotation.z = 0.25;
+                cBack.add(stick, tip);
+            }
 
-            // Bright Pink Tongue inside mouth so lip-sync is super clear
-            const tongueGeo = new THREE.SphereGeometry(0.25, 10, 8);
-            const tongue = new THREE.Mesh(tongueGeo, toonMat('#fb7185'));
-            tongue.position.set(0, -0.04, 0.32);
-            tongue.scale.set(1.0, 0.45, 1.15);
-            jawPivot.add(tongue);
+            // Arms
+            const armGeo = new THREE.BoxGeometry(0.38, 1.15, 0.38);
+            const cLeftArm = new THREE.Mesh(armGeo, toonMat(pal.limb));
+            cLeftArm.position.set(-0.92, 2.15, 0);
+            addOutline(cLeftArm, 1.06);
+            root.add(cLeftArm);
 
-            // Expressive Eyes (Blinkable)
-            const eyeWhiteGeo = new THREE.SphereGeometry(0.16, 10, 10);
-            const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-            const pupilGeo = new THREE.SphereGeometry(0.09, 8, 8);
-            const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+            const cRightArm = new THREE.Mesh(armGeo, toonMat(pal.limb));
+            cRightArm.position.set(0.92, 2.15, 0);
+            addOutline(cRightArm, 1.06);
+            root.add(cRightArm);
 
-            const leftEye = new THREE.Group();
-            leftEye.position.set(0.26, 0.16, 0.46);
-            const lp = new THREE.Mesh(pupilGeo, pupilMat); lp.position.set(0.02, 0.01, 0.11);
-            leftEye.add(new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat), lp);
+            // Legs
+            const legGeo = new THREE.BoxGeometry(0.44, 1.1, 0.48);
+            const cLeftLeg = new THREE.Mesh(legGeo, toonMat(pal.limb));
+            cLeftLeg.position.set(-0.38, 0.55, 0);
+            addOutline(cLeftLeg, 1.06);
+            root.add(cLeftLeg);
 
-            const rightEye = new THREE.Group();
-            rightEye.position.set(-0.26, 0.16, 0.46);
-            const rp = new THREE.Mesh(pupilGeo, pupilMat); rp.position.set(-0.02, 0.01, 0.11);
-            rightEye.add(new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat), rp);
-            headGroup.add(leftEye, rightEye);
+            const cRightLeg = new THREE.Mesh(legGeo, toonMat(pal.limb));
+            cRightLeg.position.set(0.38, 0.55, 0);
+            addOutline(cRightLeg, 1.06);
+            root.add(cRightLeg);
 
-            // Blush cheeks
-            const blushGeo = new THREE.CircleGeometry(0.11, 10);
-            const blushMat = new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.65 });
-            const lb = new THREE.Mesh(blushGeo, blushMat); lb.position.set(0.38, -0.04, 0.4); lb.rotation.y = 0.7;
-            const rb = new THREE.Mesh(blushGeo, blushMat); rb.position.set(-0.38, -0.04, 0.4); rb.rotation.y = -0.7;
-            headGroup.add(lb, rb);
-
-            // 2 Standing Legs (indices 0, 1)
-            const legs = [];
-            [-0.36, 0.36].forEach(lx => {
-                const legPivot = new THREE.Group();
-                legPivot.position.set(lx, 0.85, 0);
-                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.65, 10), skinMat);
-                leg.position.y = -0.32;
-                leg.castShadow = true;
-                addOutline(leg, 1.09);
-                const foot = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.56), skinMat);
-                foot.position.set(0, -0.72, 0.12);
-                foot.castShadow = true;
-                addOutline(foot, 1.08);
-                legPivot.add(leg, foot);
-                group.add(legPivot);
-                legs.push(legPivot);
-            });
-
-            // 2 Side Arms / Flippers (indices 2, 3)
-            [-0.86, 0.86].forEach(ax => {
-                const armPivot = new THREE.Group();
-                armPivot.position.set(ax, 1.12, 0.05);
-                const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.78, 10), skinMat);
-                arm.position.y = -0.32;
-                arm.rotation.z = ax < 0 ? 0.28 : -0.28;
-                arm.castShadow = true;
-                addOutline(arm, 1.09);
-                armPivot.add(arm);
-                bodyPivot.add(armPivot);
-                legs.push(armPivot);
-            });
-
-            // Cute Tail
-            const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.4, 8), skinMat);
-            tail.rotation.x = -Math.PI / 2.2;
-            tail.position.set(0, 0.85, -0.82);
-            addOutline(tail, 1.1);
-            group.add(tail);
-
-            // Cosmetics Containers positioned for standing turtle
-            const hatSlot = new THREE.Group();
-            hatSlot.position.set(0, 0.46, -0.02);
-            headGroup.add(hatSlot);
-
-            const neckSlot = new THREE.Group();
-            neckSlot.position.set(0, 1.32, 0.08);
-            bodyPivot.add(neckSlot);
-
-            const backSlot = new THREE.Group();
-            backSlot.position.set(0, 0.78, -0.85);
-            bodyPivot.add(backSlot);
-
-            const turtleObj = {
-                group,
-                species,
-                bodyPivot,
-                headGroup,
-                jawPivot,
-                mouthCavity,
-                shellGroup,
-                shellMat,
-                legs, // [leftLeg, rightLeg, leftArm, rightArm]
-                eyes: [leftEye, rightEye],
-                hatSlot,
-                neckSlot,
-                backSlot,
-                blinkTimer: Math.random() * 4 + 2,
-                walkPhase: 0,
-                mouthOpen: 0,
-                hasShell: options.hasShell !== undefined ? options.hasShell : true,
-                cosmetics: { hat: 'santa', neck: 'scarf-red', back: 'candycane', color: shellColor, hasShell: options.hasShell !== undefined ? options.hasShell : true, species }
+            return {
+                root,
+                head: cHead,
+                jaw: cJaw,
+                leftArm: cLeftArm,
+                rightArm: cRightArm,
+                leftLeg: cLeftLeg,
+                rightLeg: cRightLeg,
+                shell: cShell
             };
-
-            applyCosmetics(turtleObj, {
-                hat: options.hat ?? 'santa',
-                neck: options.neck ?? 'scarf-red',
-                back: options.back ?? 'candycane',
-                color: shellColor,
-                hasShell: turtleObj.hasShell
-            });
-
-            return turtleObj;
         }
 
-        function setPlayerSpecies(species) {
-            if (!playerTurtle || !playerState) return;
-            const prevPos = playerTurtle.group.position.clone();
-            const prevRotY = playerTurtle.group.rotation.y;
-            const prevCosmetics = { ...playerTurtle.cosmetics, species };
-            scene.remove(playerTurtle.group);
-            playerTurtle = createToonTurtle({
-                species,
-                shellColor: prevCosmetics.color,
-                hat: prevCosmetics.hat,
-                neck: prevCosmetics.neck,
-                back: prevCosmetics.back,
-                hasShell: prevCosmetics.hasShell
-            });
-            playerTurtle.group.position.copy(prevPos);
-            playerTurtle.group.rotation.y = prevRotY;
-            scene.add(playerTurtle.group);
-            syncShellButtonsUI(prevCosmetics.hasShell);
-            showToast(`Switched character to ${species.toUpperCase()}!`);
-        }
+        function rebuildLocalPlayerMesh() {
+            if (!scene) return;
+            const prevPos = playerGroup ? playerGroup.position.clone() : new THREE.Vector3(playerState.x, playerState.y, playerState.z);
+            const prevRotY = playerGroup ? playerGroup.rotation.y : playerState.yaw;
 
-        function togglePlayerShell() {
-            if (!playerTurtle) return;
-            const nextState = !playerTurtle.cosmetics.hasShell;
-            applyCosmetics(playerTurtle, { hasShell: nextState });
-            syncShellButtonsUI(nextState);
-            showToast(nextState ? '🐚 Shell equipped!' : '✨ Shell removed!');
-        }
-
-        function syncShellButtonsUI(isOn) {
-            const hudBtn = document.getElementById('hud-shell-btn');
-            const wardBtn = document.getElementById('wardrobe-shell-toggle');
-            if (hudBtn) hudBtn.textContent = isOn ? '🐚 Shell: ON' : '🐚 Shell: OFF';
-            if (wardBtn) wardBtn.textContent = isOn ? 'Shell: ON' : 'Shell: OFF';
-        }
-        // Remove old bots spawner — replaced by Room Code Multiplayer
-        function updateOnlineCountUI() {
-            const count = 1 + Object.keys(remotePlayers).length;
-            const el = document.getElementById('online-count');
-            if (el) el.textContent = `${count} / 16`;
-        }
-
-        function generateRoomCode() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = '';
-            for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
-            return code;
-        }
-
-        async function enterRoom(code, isHost = false) {
-            activeRoomCode = code.toUpperCase().trim().slice(0, 5);
-            gameMode = 'playing';
-            document.getElementById('main-menu').classList.add('hidden');
-            document.getElementById('main-menu').classList.remove('flex');
-            document.getElementById('cosmetics-panel').classList.add('hidden');
-            document.getElementById('game-hud').classList.remove('hidden');
-
-            const badge = document.getElementById('hud-room-badge');
-            badge.classList.remove('hidden');
-            badge.classList.add('flex');
-            document.getElementById('hud-room-code').textContent = activeRoomCode;
-            showToast(isHost ? `Hosting Room ${activeRoomCode}! Share it with friends.` : `Joined Room ${activeRoomCode}!`);
-
-            if (multiplayerAPI && multiplayerAPI.ready) {
-                await multiplayerAPI.joinRoom(activeRoomCode);
-            } else {
-                showToast(`Room ${activeRoomCode} active (same-browser tab sync)`);
-            }
-            updateOnlineCountUI();
-        }
-
-        function leaveRoomToMenu() {
-            if (multiplayerAPI && multiplayerAPI.ready) multiplayerAPI.leaveRoom();
-            Object.values(remotePlayers).forEach(rp => {
-                scene.remove(rp.turtle.group);
-                rp.tagEl.remove();
-            });
-            remotePlayers = {};
-            activeRoomCode = null;
-            document.getElementById('hud-room-badge').classList.add('hidden');
-            document.getElementById('hud-room-badge').classList.remove('flex');
-            updateOnlineCountUI();
-        }
-
-        // Helper: Apply Christmas Cosmetics & Shell Paint to a Standing Turtle
-        function applyCosmetics(t, cfg = {}) {
-            if (!t) return;
-
-            if (cfg.hasShell !== undefined) {
-                t.cosmetics.hasShell = !!cfg.hasShell;
-                if (t.shellGroup) t.shellGroup.visible = !!cfg.hasShell;
+            if (playerGroup) {
+                scene.remove(playerGroup);
             }
 
-            if (cfg.color !== undefined) {
-                t.cosmetics.color = cfg.color;
-                t.shellMat.color.set(cfg.color);
-            }
+            const built = buildToonCharacter(cosmetics);
+            playerGroup = built.root;
+            headGroup = built.head;
+            jawMesh = built.jaw;
+            leftArm = built.leftArm;
+            rightArm = built.rightArm;
+            leftLeg = built.leftLeg;
+            rightLeg = built.rightLeg;
+            shellMesh = built.shell;
 
-            if (cfg.hat !== undefined) {
-                t.cosmetics.hat = cfg.hat;
-                while (t.hatSlot.children.length) t.hatSlot.remove(t.hatSlot.children[0]);
-
-                if (cfg.hat === 'santa') {
-                    const brim = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.14, 8, 16), toonMat('#ffffff'));
-                    brim.rotation.x = Math.PI / 2;
-                    addOutline(brim, 1.08);
-                    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.95, 14), toonMat('#dc2626'));
-                    cone.position.set(0, 0.44, -0.12);
-                    cone.rotation.x = -0.35;
-                    addOutline(cone, 1.07);
-                    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), toonMat('#ffffff'));
-                    pom.position.set(0, 0.84, -0.45);
-                    addOutline(pom, 1.1);
-                    t.hatSlot.add(brim, cone, pom);
-                } else if (cfg.hat === 'antlers') {
-                    const antlerMat = toonMat('#92400e');
-                    [-1, 1].forEach(side => {
-                        const main = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.72, 8), antlerMat);
-                        main.position.set(side * 0.32, 0.32, 0);
-                        main.rotation.z = side * -0.45;
-                        addOutline(main, 1.15);
-                        const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.38, 8), antlerMat);
-                        branch.position.set(side * 0.46, 0.48, 0.06);
-                        branch.rotation.z = side * 0.45;
-                        addOutline(branch, 1.15);
-                        t.hatSlot.add(main, branch);
-                    });
-                } else if (cfg.hat === 'elf') {
-                    const brim = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.11, 8, 16), toonMat('#dc2626'));
-                    brim.rotation.x = Math.PI / 2;
-                    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.9, 12), toonMat('#16a34a'));
-                    cone.position.set(0, 0.42, -0.05);
-                    cone.rotation.x = -0.2;
-                    addOutline(cone, 1.08);
-                    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), toonMat('#facc15'));
-                    bell.position.set(0, 0.86, -0.24);
-                    addOutline(bell, 1.12);
-                    t.hatSlot.add(brim, cone, bell);
-                }
-            }
-
-            if (cfg.neck !== undefined) {
-                t.cosmetics.neck = cfg.neck;
-                while (t.neckSlot.children.length) t.neckSlot.remove(t.neckSlot.children[0]);
-
-                if (cfg.neck === 'scarf-red' || cfg.neck === 'scarf-green') {
-                    const c = cfg.neck === 'scarf-red' ? '#dc2626' : '#10b981';
-                    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.14, 8, 16), toonMat(c));
-                    ring.rotation.x = Math.PI / 2.2;
-                    addOutline(ring, 1.08);
-                    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.55, 0.08), toonMat('#fef08a'));
-                    tail.position.set(0.35, -0.28, 0.28);
-                    tail.rotation.z = 0.25;
-                    addOutline(tail, 1.1);
-                    t.neckSlot.add(ring, tail);
-                } else if (cfg.neck === 'bell') {
-                    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.09, 8, 16), toonMat('#dc2626'));
-                    collar.rotation.x = Math.PI / 2.2;
-                    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), toonMat('#facc15'));
-                    bell.position.set(0, -0.18, 0.45);
-                    addOutline(bell, 1.12);
-                    t.neckSlot.add(collar, bell);
-                }
-            }
-
-            if (cfg.back !== undefined) {
-                t.cosmetics.back = cfg.back;
-                while (t.backSlot.children.length) t.backSlot.remove(t.backSlot.children[0]);
-
-                if (cfg.back === 'candycane') {
-                    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.4, 10), toonMat('#ffffff'));
-                    stick.rotation.z = 0.6;
-                    addOutline(stick, 1.12);
-                    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.1, 8, 12, Math.PI), toonMat('#ef4444'));
-                    hook.position.set(-0.56, 0.6, 0);
-                    hook.rotation.z = 0.6;
-                    addOutline(hook, 1.12);
-                    t.backSlot.add(stick, hook);
-                } else if (cfg.back === 'gift') {
-                    const box = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 0.75), toonMat('#0ea5e9'));
-                    addOutline(box, 1.08);
-                    const rib1 = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.68, 0.18), toonMat('#facc15'));
-                    const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.68, 0.78), toonMat('#facc15'));
-                    t.backSlot.add(box, rib1, rib2);
-                }
-            }
+            playerGroup.position.copy(prevPos);
+            playerGroup.rotation.y = prevRotY;
+            playerGroup.visible = cameraMode !== 'first';
+            scene.add(playerGroup);
         }
 
-        // Build Snowy Winter Island Sandbox
-        function buildWinterWorld() {
-            // Sky & Fog
-            scene.background = new THREE.Color('#7dd3fc');
-            scene.fog = new THREE.Fog('#bae6fd', 42, 115);
+        // =========================================================================
+        // 5000x5000 WINTER SANDBOX & EDGE TOILETS
+        // =========================================================================
+        function createToiletMesh(x, z) {
+            const group = new THREE.Group();
+            group.position.set(x, 0, z);
 
-            // Lighting
-            const hemi = new THREE.HemisphereLight(0xf0f9ff, 0x38bdf8, 0.9);
+            const porcelain = toonMat(0xf8fafc);
+            const rimMat = toonMat(0x38bdf8);
+            const waterMat = new THREE.MeshBasicMaterial({ color: 0x0284c7 });
+
+            // Giant Toilet Base
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(28, 32, 34, 20), porcelain);
+            base.position.y = 17;
+            addOutline(base, 1.03);
+            group.add(base);
+
+            // Bowl Rim
+            const bowlRim = new THREE.Mesh(new THREE.TorusGeometry(26, 5.5, 12, 24), rimMat);
+            bowlRim.rotation.x = Math.PI / 2;
+            bowlRim.position.y = 34;
+            group.add(bowlRim);
+
+            // Water inside
+            const water = new THREE.Mesh(new THREE.CircleGeometry(22, 20), waterMat);
+            water.rotation.x = -Math.PI / 2;
+            water.position.y = 26;
+            group.add(water);
+
+            // Tank at back
+            const tank = new THREE.Mesh(new THREE.BoxGeometry(46, 42, 18), porcelain);
+            tank.position.set(0, 48, -24);
+            addOutline(tank, 1.03);
+            group.add(tank);
+
+            // Flush handle
+            const handle = new THREE.Mesh(new THREE.BoxGeometry(8, 3, 4), toonMat(0xfbbf24));
+            handle.position.set(25, 56, -24);
+            group.add(handle);
+
+            scene.add(group);
+            toilets.push({ x, z, group });
+        }
+
+        function initScene() {
+            const canvas = document.getElementById('game-canvas');
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0b223d);
+            scene.fog = new THREE.FogExp2(0x0f2d4e, 0.00045);
+
+            camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.2, 4200);
+
+            // Lights
+            const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e3a5f, 1.15);
             scene.add(hemi);
 
-            const sun = new THREE.DirectionalLight(0xffffff, 1.05);
-            sun.position.set(28, 45, 22);
-            sun.castShadow = true;
-            sun.shadow.mapSize.set(2048, 2048);
-            sun.shadow.camera.left = -45;
-            sun.shadow.camera.right = 45;
-            sun.shadow.camera.top = 45;
-            sun.shadow.camera.bottom = -45;
-            scene.add(sun);
+            const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
+            dirLight.position.set(180, 320, 140);
+            scene.add(dirLight);
 
-            // Main Snowy Island
-            const islandGeo = new THREE.CylinderGeometry(42, 46, 4, 36);
-            const snowMat = toonMat('#f8fafc');
-            const island = new THREE.Mesh(islandGeo, snowMat);
-            island.position.y = -2;
-            island.receiveShadow = true;
-            scene.add(island);
+            // 5000 x 5000 Snow Ground
+            const groundGeo = new THREE.PlaneGeometry(MAP_HALF_SIZE * 2, MAP_HALF_SIZE * 2, 32, 32);
+            const groundMat = toonMat(0xe2f1ff);
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            scene.add(ground);
 
-            // Frozen Pond in the center-side
-            const pondGeo = new THREE.CylinderGeometry(9.5, 9.5, 0.15, 28);
-            const iceMat = toonMat('#7dd3fc', { transparent: true, opacity: 0.85 });
-            const pond = new THREE.Mesh(pondGeo, iceMat);
-            pond.position.set(12, 0.02, -8);
-            pond.receiveShadow = true;
-            scene.add(pond);
+            // Center Festive Plaza Ring & Christmas Tree
+            const plaza = new THREE.Mesh(new THREE.CylinderGeometry(36, 40, 0.6, 24), toonMat(0xbae6fd));
+            plaza.position.set(0, 0.2, -16);
+            scene.add(plaza);
 
-            // Interactive Sandbox Platforms / Gift Boxes to jump on
-            const boxConfigs = [
-                { x: -7, z: -7, w: 4, h: 1.8, d: 4, color: '#ef4444' },
-                { x: -12, z: -11, w: 3.5, h: 3.4, d: 3.5, color: '#10b981' },
-                { x: -6, z: -14, w: 4, h: 4.8, d: 4, color: '#f59e0b' },
-                { x: 6, z: 12, w: 4.5, h: 1.6, d: 4.5, color: '#0ea5e9' },
-                { x: 11, z: 15, w: 4, h: 3.0, d: 4, color: '#ec4899' }
-            ];
-            boxConfigs.forEach(b => {
-                const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), toonMat(b.color));
-                mesh.position.set(b.x, b.h / 2, b.z);
-                mesh.castShadow = true;
-                mesh.receiveShadow = true;
-                addOutline(mesh, 1.03);
-                scene.add(mesh);
+            const treeGroup = new THREE.Group();
+            treeGroup.position.set(0, 0, -24);
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.0, 5, 8), toonMat(0x78350f));
+            trunk.position.y = 2.5;
+            treeGroup.add(trunk);
 
-                // Snow cap on top
-                const cap = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.15, 0.25, b.d + 0.15), snowMat);
-                cap.position.set(b.x, b.h + 0.1, b.z);
-                scene.add(cap);
-
-                platforms.push({ minX: b.x - b.w/2, maxX: b.x + b.w/2, minZ: b.z - b.d/2, maxZ: b.z + b.d/2, topY: b.h + 0.22 });
+            [
+                { r: 7.5, h: 8, y: 7.5, c: 0x15803d },
+                { r: 5.5, h: 7, y: 12.5, c: 0x16a34a },
+                { r: 3.4, h: 6, y: 17, c: 0x22c55e }
+            ].forEach((tier) => {
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(tier.r, tier.h, 10), toonMat(tier.c));
+                cone.position.y = tier.y;
+                addOutline(cone, 1.04);
+                treeGroup.add(cone);
             });
 
-            // Pine Trees around the island
-            function addPineTree(x, z, scale = 1) {
-                const tree = new THREE.Group();
-                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.55, 2.2, 8), toonMat('#78350f'));
-                trunk.position.y = 1.1;
-                trunk.castShadow = true;
-                addOutline(trunk, 1.06);
-                tree.add(trunk);
+            const star = new THREE.Mesh(new THREE.OctahedronGeometry(1.5, 0), toonMat(0xfacc15));
+            star.position.y = 21;
+            treeGroup.add(star);
+            scene.add(treeGroup);
 
-                [2.8, 4.4, 5.8].forEach((y, i) => {
-                    const cone = new THREE.Mesh(new THREE.ConeGeometry(2.6 - i * 0.65, 2.8, 9), toonMat('#15803d'));
-                    cone.position.y = y;
-                    cone.castShadow = true;
-                    addOutline(cone, 1.05);
-                    tree.add(cone);
+            // Scatter Pines, Snowmen, and Gift Crates across the 5000x5000 map
+            const pineTrunkGeo = new THREE.CylinderGeometry(0.8, 1.2, 6, 7);
+            const pineLeafGeo = new THREE.ConeGeometry(5.2, 13, 8);
+            const trunkMat = toonMat(0x6b3e26);
+            const leafMat = toonMat(0x166534);
 
-                    const snowTip = new THREE.Mesh(new THREE.ConeGeometry(1.1 - i * 0.2, 1.1, 9), snowMat);
-                    snowTip.position.y = y + 0.9;
-                    tree.add(snowTip);
-                });
+            for (let i = 0; i < 240; i++) {
+                const angle = (i * 2.39996) % (Math.PI * 2);
+                const radius = 55 + Math.sqrt(i / 240) * (MAP_HALF_SIZE - 260);
+                const tx = Math.cos(angle) * radius;
+                const tz = Math.sin(angle) * radius;
 
-                tree.position.set(x, 0, z);
-                tree.scale.setScalar(scale);
-                scene.add(tree);
+                const pine = new THREE.Group();
+                pine.position.set(tx, 0, tz);
+
+                const pTrunk = new THREE.Mesh(pineTrunkGeo, trunkMat);
+                pTrunk.position.y = 3;
+                const pLeaves = new THREE.Mesh(pineLeafGeo, leafMat);
+                pLeaves.position.y = 11.5;
+                pine.add(pTrunk, pLeaves);
+                scene.add(pine);
             }
 
-            const treeSpots = [
-                [-20, -6, 1.2], [-24, 8, 1.0], [-14, 18, 1.3], [0, -24, 1.15],
-                [18, -22, 1.0], [26, -6, 1.35], [22, 12, 1.1], [-18, -20, 0.95], [10, -26, 1.2]
-            ];
-            treeSpots.forEach(s => addPineTree(s[0], s[1], s[2]));
+            // Giant Toilets at the 4 Edges of the 5000x5000 Map (-2420 / +2420)
+            const edgeCoord = MAP_HALF_SIZE - 85;
+            createToiletMesh(0, -edgeCoord);
+            createToiletMesh(0, edgeCoord);
+            createToiletMesh(-edgeCoord, 0);
+            createToiletMesh(edgeCoord, 0);
 
-            // Cute Snowmen
-            function addSnowman(x, z, rotY = 0) {
-                const sm = new THREE.Group();
-                const b1 = new THREE.Mesh(new THREE.SphereGeometry(1.1, 14, 12), snowMat);
-                b1.position.y = 0.95; addOutline(b1, 1.05);
-                const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.8, 14, 12), snowMat);
-                b2.position.y = 2.35; addOutline(b2, 1.05);
-                const b3 = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 12), snowMat);
-                b3.position.y = 3.45; addOutline(b3, 1.06);
-                const nose = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.7, 8), toonMat('#f97316'));
-                nose.rotation.x = Math.PI / 2;
-                nose.position.set(0, 3.45, 0.7);
-                const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.75, 10), toonMat('#1e293b'));
-                hat.position.y = 4.2;
-                sm.add(b1, b2, b3, nose, hat);
-                sm.position.set(x, 0, z);
-                sm.rotation.y = rotY;
-                scene.add(sm);
-            }
-            addSnowman(-10, 6, 0.8);
-            addSnowman(15, 3, -0.9);
-
-            // Giant Candy Canes
-            function addCandyCane(x, z, rotY = 0) {
-                const cc = new THREE.Group();
-                const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 4.5, 10), toonMat('#ffffff'));
-                stick.position.y = 2.25;
-                addOutline(stick, 1.08);
-                const hook = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.28, 8, 14, Math.PI), toonMat('#dc2626'));
-                hook.position.set(0.65, 4.5, 0);
-                addOutline(hook, 1.08);
-                cc.add(stick, hook);
-                cc.position.set(x, 0, z);
-                cc.rotation.y = rotY;
-                scene.add(cc);
-            }
-            addCandyCane(-4, -3, 0.3);
-            addCandyCane(4, -18, 2.2);
-
-            // Falling Snow Particles
-            const snowCount = 700;
-            const snowGeo = new THREE.BufferGeometry();
-            const snowPos = new Float32Array(snowCount * 3);
+            // Snow Particles
+            const snowCount = 1400;
+            const snowPositions = new Float32Array(snowCount * 3);
             for (let i = 0; i < snowCount; i++) {
-                snowPos[i * 3] = (Math.random() - 0.5) * 90;
-                snowPos[i * 3 + 1] = Math.random() * 40;
-                snowPos[i * 3 + 2] = (Math.random() - 0.5) * 90;
+                snowPositions[i * 3] = (Math.random() - 0.5) * 320;
+                snowPositions[i * 3 + 1] = Math.random() * 140;
+                snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 320;
             }
-            snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-            const snowPointsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.4, transparent: true, opacity: 0.9 });
-            snowSystem = new THREE.Points(snowGeo, snowPointsMat);
-            scene.add(snowSystem);
+            const snowGeo = new THREE.BufferGeometry();
+            snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+            const snowMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.4, transparent: true, opacity: 0.85 });
+            snowPoints = new THREE.Points(snowGeo, snowMat);
+            scene.add(snowPoints);
+
+            // Local Character
+            rebuildLocalPlayerMesh();
+            syncCosmeticsUI();
         }
 
-        // Create Simulated Multiplayer Bots
-        function spawnBots() {
-            const names = ['JingleShell', 'FrostySnap', 'HollyHop', 'CocoaTurtle', 'SnowDrift'];
-            const hats = ['santa', 'antlers', 'elf', 'santa', 'antlers'];
-            const necks = ['scarf-red', 'bell', 'scarf-green', 'scarf-red', 'bell'];
-            const backs = ['candycane', 'gift', 'none', 'gift', 'candycane'];
-            const colors = ['#dc2626', '#0284c7', '#eab308', '#9333ea', '#ec4899'];
+        // =========================================================================
+        // REMOTE PLAYERS (MULTIPLAYER)
+        // =========================================================================
+        function updateRemotePlayer(pid, data) {
+            let entry = remotePlayers.get(pid);
+            const remoteCosm = data.cosmetics || cosmetics;
 
-            const container = document.getElementById('nametags-container');
-
-            for (let i = 0; i < 5; i++) {
-                const t = createToonTurtle({
-                    shellColor: colors[i],
-                    hat: hats[i],
-                    neck: necks[i],
-                    back: backs[i]
-                });
-                const angle = (i / 5) * Math.PI * 2;
-                const dist = 10 + Math.random() * 12;
-                t.group.position.set(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
-                scene.add(t.group);
-
-                const tag = document.createElement('div');
-                tag.className = 'nametag text-white flex items-center gap-1';
-                tag.innerHTML = `<span class="bot-mic hidden">🔊</span><span>${names[i]}</span>`;
-                container.appendChild(tag);
-
-                bots.push({
-                    turtle: t,
-                    name: names[i],
-                    tagEl: tag,
-                    micIcon: tag.querySelector('.bot-mic'),
-                    target: new THREE.Vector3(Math.cos(angle) * dist, 0, Math.sin(angle) * dist),
-                    waitTimer: Math.random() * 3,
-                    speakTimer: Math.random() * 6 + 2,
-                    isSpeaking: false
-                });
+            if (!entry) {
+                const built = buildToonCharacter(remoteCosm);
+                scene.add(built.root);
+                entry = {
+                    ...built,
+                    group: built.root,
+                    cosKey: JSON.stringify(remoteCosm)
+                };
+                remotePlayers.set(pid, entry);
+            } else {
+                const nextKey = JSON.stringify(remoteCosm);
+                if (entry.cosKey !== nextKey) {
+                    const pos = entry.group.position.clone();
+                    scene.remove(entry.group);
+                    const rebuilt = buildToonCharacter(remoteCosm);
+                    rebuilt.root.position.copy(pos);
+                    scene.add(rebuilt.root);
+                    entry = {
+                        ...rebuilt,
+                        group: rebuilt.root,
+                        cosKey: nextKey
+                    };
+                    remotePlayers.set(pid, entry);
+                }
             }
+
+            if (typeof data.x === 'number' && typeof data.y === 'number' && typeof data.z === 'number') {
+                entry.group.position.lerp(new THREE.Vector3(data.x, data.y, data.z), 0.35);
+            }
+            if (typeof data.yaw === 'number') {
+                entry.group.rotation.y = data.yaw;
+            }
+            if (entry.jaw) {
+                const openVal = data.talking ? Math.max(0.15, data.mouthOpen || 0.6) : 0;
+                entry.jaw.rotation.x = openVal * 0.42;
+            }
+            const swing = data.moving ? Math.sin(performance.now() * 0.012) * 0.55 : 0;
+            if (entry.leftLeg) entry.leftLeg.rotation.x = swing;
+            if (entry.rightLeg) entry.rightLeg.rotation.x = -swing;
+            if (entry.leftArm) entry.leftArm.rotation.x = -swing * 0.8;
+            if (entry.rightArm) entry.rightArm.rotation.x = swing * 0.8;
         }
 
-        // ============================================================
-        // 3. VOICE CHAT & MICROPHONE LIP-SYNC (WEB AUDIO API)
-        // ============================================================
+        function removeRemotePlayer(pid) {
+            const entry = remotePlayers.get(pid);
+            if (entry && entry.group && scene) {
+                scene.remove(entry.group);
+            }
+            remotePlayers.delete(pid);
+            updateOnlineCountUI();
+        }
+
+        // =========================================================================
+        // VOICE CHAT / LIP-SYNC
+        // =========================================================================
         async function toggleMicrophone() {
-            const hudBtn = document.getElementById('hud-mic-btn');
-            const hudLabel = document.getElementById('mic-label');
-            const settingsBtn = document.getElementById('settings-mic-toggle');
-            const meterWrap = document.getElementById('voice-meter-wrap');
-
             if (micEnabled) {
                 micEnabled = false;
-                if (micStream) micStream.getTracks().forEach(t => t.stop());
-                hudBtn.classList.remove('speaking-active');
-                hudLabel.textContent = 'Mic Off';
-                settingsBtn.textContent = 'Enable Mic';
-                meterWrap.classList.add('hidden');
-                showToast('Microphone muted');
+                if (micStream) {
+                    micStream.getTracks().forEach((t) => t.stop());
+                    micStream = null;
+                }
+                document.getElementById('hud-mic-btn').textContent = '🎤 Mic: OFF';
+                showToast('Microphone Off');
                 return;
             }
 
             try {
-                micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const source = audioCtx.createMediaStreamSource(micStream);
-                analyser = audioCtx.createAnalyser();
-                analyser.fftSize = 256;
-                source.connect(analyser);
-                dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-                micEnabled = true;
-                hudLabel.textContent = 'Mic Live';
-                settingsBtn.textContent = 'Mute Mic';
-                meterWrap.classList.remove('hidden');
-                showToast('🎙️ Voice Chat active! Speak to move your turtle mouth!');
-            } catch (err) {
-                showToast('No mic detected. Use "Talk (T)" button to test lip-sync!');
-            }
-        }
-
-        function showToast(msg) {
-            const el = document.getElementById('toast-msg');
-            el.textContent = msg;
-            el.style.opacity = '1';
-            clearTimeout(el._timer);
-            el._timer = setTimeout(() => { el.style.opacity = '0'; }, 2400);
-        }
-
-        // ============================================================
-        // 4. INITIALIZE ENGINE & CONTROLS
-        // ============================================================
-        function init() {
-            scene = new THREE.Scene();
-            camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 220);
-
-            renderer = new THREE.WebGLRenderer({ antialias: true });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-            document.getElementById('game-container').appendChild(renderer.domElement);
-
-            buildWinterWorld();
-
-            // Create Player Turtle
-            playerTurtle = createToonTurtle({ shellColor: '#16a34a', hat: 'santa', neck: 'scarf-red', back: 'candycane' });
-            scene.add(playerTurtle.group);
-            playerState = {
-                vel: new THREE.Vector3(),
-                onGround: true,
-                name: 'ShellFrost'
-            };
-
-            // Player Name Tag
-            const pTag = document.createElement('div');
-            pTag.id = 'player-nametag';
-            pTag.className = 'nametag text-emerald-300 flex items-center gap-1';
-            pTag.innerHTML = `<span id="player-mic-dot" class="hidden">🔊</span><span id="player-tag-text">ShellFrost</span>`;
-            document.getElementById('nametags-container').appendChild(pTag);
-
-            updateOnlineCountUI();
-            bindEvents();
-            animate();
-        }
-
-        function toggleCameraMode() {
-            cameraMode = cameraMode === 'third' ? 'fpv' : 'third';
-            const label = cameraMode === 'fpv' ? '👁️ FPV (V)' : '🎥 3rd Person (V)';
-            document.getElementById('hud-cam-btn').textContent = label;
-            document.getElementById('settings-cam-toggle').textContent = cameraMode === 'fpv' ? 'FPV' : '3rd Person';
-            document.getElementById('fpv-crosshair').classList.toggle('hidden', cameraMode !== 'fpv');
-            showToast(cameraMode === 'fpv' ? 'First-Person View enabled' : 'Third-Person View enabled');
-        }
-
-        function bindEvents() {
-            window.addEventListener('resize', () => {
-                camera.aspect = window.innerWidth / window.innerHeight;
-                camera.updateProjectionMatrix();
-                renderer.setSize(window.innerWidth, window.innerHeight);
-            });
-
-            window.addEventListener('keydown', e => {
-                keys[e.code] = true;
-                if (gameMode === 'playing' && e.code === 'KeyV') toggleCameraMode();
-                if (e.code === 'KeyT') isHoldingTestTalk = true;
-            });
-            window.addEventListener('keyup', e => {
-                keys[e.code] = false;
-                if (e.code === 'KeyT') isHoldingTestTalk = false;
-            });
-
-            // Mouse / Touch Look
-            const dom = renderer.domElement;
-            dom.addEventListener('mousedown', e => { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; });
-            window.addEventListener('mouseup', () => isDragging = false);
-            window.addEventListener('mousemove', e => {
-                if (!isDragging) return;
-                const dx = e.clientX - prevMouse.x;
-                const dy = e.clientY - prevMouse.y;
-                prevMouse = { x: e.clientX, y: e.clientY };
-                if (gameMode === 'menu') {
-                    menuOrbitAngle -= dx * 0.008;
-                } else {
-                    yaw -= dx * 0.006;
-                    pitch = Math.max(-0.45, Math.min(1.05, pitch + dy * 0.005));
-                }
-            });
-
-            // Touch Look on canvas
-            dom.addEventListener('touchstart', e => {
-                if (e.touches.length === 1) {
-                    isDragging = true;
-                    prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-                }
-            }, { passive: true });
-            dom.addEventListener('touchend', () => isDragging = false);
-            dom.addEventListener('touchmove', e => {
-                if (!isDragging || e.touches.length !== 1) return;
-                const dx = e.touches[0].clientX - prevMouse.x;
-                const dy = e.touches[0].clientY - prevMouse.y;
-                prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-                if (gameMode === 'menu') menuOrbitAngle -= dx * 0.008;
-                else {
-                    yaw -= dx * 0.006;
-                    pitch = Math.max(-0.45, Math.min(1.05, pitch + dy * 0.005));
-                }
-            }, { passive: true });
-
-            // Mobile D-Pad
-            const mapTouch = (id, code) => {
-                const el = document.getElementById(id);
-                el.addEventListener('touchstart', e => { e.preventDefault(); keys[code] = true; });
-                el.addEventListener('touchend', e => { e.preventDefault(); keys[code] = false; });
-                el.addEventListener('mousedown', () => keys[code] = true);
-                el.addEventListener('mouseup', () => keys[code] = false);
-            };
-            mapTouch('touch-up', 'KeyW');
-            mapTouch('touch-down', 'KeyS');
-            mapTouch('touch-left', 'KeyA');
-            mapTouch('touch-right', 'KeyD');
-            mapTouch('touch-jump', 'Space');
-
-            // UI Buttons
-            document.getElementById('host-room-btn').addEventListener('click', () => {
-                enterRoom(generateRoomCode(), true);
-            });
-
-            document.getElementById('join-room-btn').addEventListener('click', () => {
-                const raw = document.getElementById('join-code-input').value.trim().toUpperCase();
-                if (raw.length < 3) {
-                    showToast('Enter a valid 5-character Room Code!');
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    showToast('Mic unsupported — use Hold Talk (T)');
                     return;
                 }
-                enterRoom(raw, false);
-            });
-
-            document.getElementById('copy-room-btn').addEventListener('click', () => {
-                if (!activeRoomCode) return;
-                const tmp = document.createElement('input');
-                tmp.value = activeRoomCode;
-                document.body.appendChild(tmp);
-                tmp.select();
-                document.execCommand('copy');
-                tmp.remove();
-                showToast(`Copied Room Code: ${activeRoomCode}`);
-            });
-
-            document.getElementById('play-btn').addEventListener('click', () => {
-                gameMode = 'playing';
-                document.getElementById('main-menu').classList.add('hidden');
-                document.getElementById('main-menu').classList.remove('flex');
-                document.getElementById('cosmetics-panel').classList.add('hidden');
-                document.getElementById('game-hud').classList.remove('hidden');
-                showToast('Solo Winter Sandbox!');
-            });
-
-            document.getElementById('back-to-menu-btn').addEventListener('click', () => {
-                leaveRoomToMenu();
-                gameMode = 'menu';
-                document.getElementById('game-hud').classList.add('hidden');
-                document.getElementById('main-menu').classList.remove('hidden');
-                document.getElementById('main-menu').classList.add('flex');
-            });
-
-            const toggleCosmetics = (show) => {
-                const p = document.getElementById('cosmetics-panel');
-                p.classList.toggle('hidden', !show);
-                p.classList.toggle('flex', show);
-            };
-            document.getElementById('open-cosmetics-btn').addEventListener('click', () => toggleCosmetics(true));
-            document.getElementById('hud-cosmetics-btn').addEventListener('click', () => toggleCosmetics(true));
-            document.getElementById('close-cosmetics-btn').addEventListener('click', () => toggleCosmetics(false));
-
-            const toggleSettings = (show) => {
-                const p = document.getElementById('settings-panel');
-                p.classList.toggle('hidden', !show);
-                p.classList.toggle('flex', show);
-            };
-            document.getElementById('open-settings-btn').addEventListener('click', () => toggleSettings(true));
-            document.getElementById('close-settings-btn').addEventListener('click', () => toggleSettings(false));
-
-            document.getElementById('hud-cam-btn').addEventListener('click', toggleCameraMode);
-            document.getElementById('settings-cam-toggle').addEventListener('click', toggleCameraMode);
-
-            document.getElementById('hud-shell-btn').addEventListener('click', togglePlayerShell);
-            document.getElementById('wardrobe-shell-toggle').addEventListener('click', togglePlayerShell);
-
-            document.querySelectorAll('.species-btn').forEach(btn => {
-                btn.addEventListener('click', () => setPlayerSpecies(btn.dataset.species));
-            });
-
-            document.getElementById('hud-mic-btn').addEventListener('click', toggleMicrophone);
-            document.getElementById('settings-mic-toggle').addEventListener('click', toggleMicrophone);
-
-            document.getElementById('hud-test-voice-btn').addEventListener('click', () => {
-                simulatedTalkTimer = 2.2;
-                showToast('🗣️ Turtle speaking test!');
-            });
-            document.getElementById('wardrobe-test-voice-btn').addEventListener('click', () => {
-                simulatedTalkTimer = 2.5;
-            });
-
-            document.getElementById('player-name-input').addEventListener('input', e => {
-                playerState.name = e.target.value || 'Turtle';
-                document.getElementById('player-tag-text').textContent = playerState.name;
-            });
-
-            document.getElementById('snow-toggle').addEventListener('change', e => {
-                snowEnabled = e.target.checked;
-                snowSystem.visible = snowEnabled;
-            });
-
-            // Cosmetic Selectors
-            document.querySelectorAll('.cosmetic-hat-btn').forEach(btn => {
-                btn.addEventListener('click', () => applyCosmetics(playerTurtle, { hat: btn.dataset.hat }));
-            });
-            document.querySelectorAll('.cosmetic-neck-btn').forEach(btn => {
-                btn.addEventListener('click', () => applyCosmetics(playerTurtle, { neck: btn.dataset.neck }));
-            });
-            document.querySelectorAll('.cosmetic-back-btn').forEach(btn => {
-                btn.addEventListener('click', () => applyCosmetics(playerTurtle, { back: btn.dataset.back }));
-            });
-            document.querySelectorAll('.shell-color-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    applyCosmetics(playerTurtle, { color: btn.dataset.color });
-                    document.querySelectorAll('.shell-color-btn').forEach(b => b.style.borderColor = '#334155');
-                    btn.style.borderColor = '#ffffff';
-                });
-            });
+                micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = audioCtx || new AudioContextClass();
+                if (audioCtx.state === 'suspended') {
+                    await audioCtx.resume();
+                }
+                const src = audioCtx.createMediaStreamSource(micStream);
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 256;
+                src.connect(analyser);
+                micEnabled = true;
+                document.getElementById('hud-mic-btn').textContent = '🎤 Mic: ON';
+                showToast('Microphone Active — Speak to move mouth!');
+            } catch (err) {
+                console.warn('Mic permission denied or unavailable:', err);
+                showToast('Mic blocked — use Hold Talk (T)');
+            }
         }
 
-        // Update Floating Name Tags Projection
-        function updateNameTag(el, worldPos) {
-            const pos = worldPos.clone();
-            pos.y += 3.5;
-            pos.project(camera);
-            if (pos.z > 1) {
-                el.style.opacity = '0';
+        function updateLipSync(nowSec) {
+            let level = 0;
+
+            if (micEnabled && analyser) {
+                const bins = new Uint8Array(analyser.frequencyBinCount);
+                analyser.getByteFrequencyData(bins);
+                let sum = 0;
+                for (let i = 0; i < bins.length; i++) sum += bins[i];
+                const avg = sum / bins.length;
+                if (avg > 14) {
+                    level = Math.min(1, (avg - 12) / 55);
+                }
+            }
+
+            if (holdTalking) {
+                const wave = 0.55 + 0.45 * Math.sin(nowSec * 18);
+                level = Math.max(level, wave);
+            }
+
+            isTalking = level > 0.08;
+            mouthOpenAmount += (level - mouthOpenAmount) * 0.35;
+
+            if (jawMesh) {
+                jawMesh.rotation.x = mouthOpenAmount * 0.44;
+            }
+        }
+
+        // =========================================================================
+        // GAMEPLAY & ANIMATION LOOP
+        // =========================================================================
+        function triggerToiletRespawn() {
+            if (playerState.flushing) return;
+            playerState.flushing = true;
+            playerState.flushTimer = 1.0;
+            showToast('🚽 FLUSHED! Respawning at Plaza...');
+        }
+
+        function updatePlayerMovement(dt) {
+            if (!playerGroup) return;
+
+            if (playerState.flushing) {
+                playerState.flushTimer -= dt;
+                playerState.y -= 18 * dt;
+                playerGroup.rotation.y += 14 * dt;
+                playerGroup.position.set(playerState.x, playerState.y, playerState.z);
+                if (playerState.flushTimer <= 0) {
+                    playerState.flushing = false;
+                    playerState.x = 0;
+                    playerState.y = 0;
+                    playerState.z = 0;
+                    playerState.vx = 0;
+                    playerState.vy = 0;
+                    playerState.vz = 0;
+                    playerState.yaw = 0;
+                    playerGroup.position.set(0, 0, 0);
+                    playerGroup.rotation.set(0, 0, 0);
+                }
                 return;
             }
-            const x = (pos.x * 0.5 + 0.5) * window.innerWidth;
-            const y = (pos.y * -0.5 + 0.5) * window.innerHeight;
-            el.style.left = x + 'px';
-            el.style.top = y + 'px';
-            el.style.opacity = '1';
-        }
 
-        // Animate Standing Bipedal Turtle: Eyes, Legs, Arms, Idle Breathing & Mouth Lip-Sync
-        function animateTurtleModel(t, dt, isMoving, mouthTarget) {
-            // Blinking
-            t.blinkTimer -= dt;
-            if (t.blinkTimer <= 0) {
-                t.eyes.forEach(e => e.scale.y = 0.12);
-                if (t.blinkTimer <= -0.14) {
-                    t.eyes.forEach(e => e.scale.y = 1);
-                    t.blinkTimer = Math.random() * 3.5 + 2;
+            let forwardInput = 0;
+            let rightInput = 0;
+            if (inGame) {
+                if (keysPressed.has('KeyW') || keysPressed.has('ArrowUp')) forwardInput += 1;
+                if (keysPressed.has('KeyS') || keysPressed.has('ArrowDown')) forwardInput -= 1;
+                if (keysPressed.has('KeyD') || keysPressed.has('ArrowRight')) rightInput += 1;
+                if (keysPressed.has('KeyA') || keysPressed.has('ArrowLeft')) rightInput -= 1;
+            }
+
+            const speed = 26;
+            const moveLen = Math.hypot(forwardInput, rightInput);
+            playerState.moving = moveLen > 0.01;
+
+            if (playerState.moving) {
+                const nf = forwardInput / moveLen;
+                const nr = rightInput / moveLen;
+                const sinY = Math.sin(orbitYaw);
+                const cosY = Math.cos(orbitYaw);
+
+                const worldX = sinY * nf + cosY * nr;
+                const worldZ = cosY * nf - sinY * nr;
+
+                playerState.vx = worldX * speed;
+                playerState.vz = worldZ * speed;
+                playerState.yaw = Math.atan2(worldX, worldZ);
+            } else {
+                playerState.vx *= 0.8;
+                playerState.vz *= 0.8;
+            }
+
+            if (inGame && (keysPressed.has('Space')) && playerState.onGround) {
+                playerState.vy = 16.5;
+                playerState.onGround = false;
+                playerState.jumping = true;
+            }
+
+            // Gravity
+            playerState.vy -= 38 * dt;
+            playerState.x += playerState.vx * dt;
+            playerState.y += playerState.vy * dt;
+            playerState.z += playerState.vz * dt;
+
+            // Clamp inside 5000x5000 bounds
+            const limit = MAP_HALF_SIZE - 20;
+            playerState.x = Math.max(-limit, Math.min(limit, playerState.x));
+            playerState.z = Math.max(-limit, Math.min(limit, playerState.z));
+
+            if (playerState.y <= 0) {
+                playerState.y = 0;
+                playerState.vy = 0;
+                playerState.onGround = true;
+                playerState.jumping = false;
+            }
+
+            // Check Edge Toilets
+            for (let i = 0; i < toilets.length; i++) {
+                const t = toilets[i];
+                const dist = Math.hypot(playerState.x - t.x, playerState.z - t.z);
+                if (dist < TOILET_TRIGGER_RADIUS) {
+                    triggerToiletRespawn();
+                    break;
                 }
             }
 
-            // Bipedal Walking vs Idle Breathing
-            if (isMoving) {
-                t.walkPhase += dt * 11;
-                t.legs[0].rotation.x = Math.sin(t.walkPhase) * 0.72;   // Left leg
-                t.legs[1].rotation.x = -Math.sin(t.walkPhase) * 0.72;  // Right leg
-                t.legs[2].rotation.x = -Math.sin(t.walkPhase) * 0.65;  // Left arm
-                t.legs[3].rotation.x = Math.sin(t.walkPhase) * 0.65;   // Right arm
-                t.bodyPivot.position.y = 0.85 + Math.abs(Math.sin(t.walkPhase)) * 0.08;
-                t.bodyPivot.rotation.z = Math.sin(t.walkPhase) * 0.05;
-            } else {
-                t.walkPhase += dt * 2.4;
-                t.legs.forEach(l => l.rotation.x *= 0.82);
-                t.bodyPivot.position.y = 0.85 + Math.sin(t.walkPhase) * 0.04;
-                t.bodyPivot.rotation.z *= 0.85;
-            }
+            playerGroup.position.set(playerState.x, playerState.y, playerState.z);
+            playerGroup.rotation.y = playerState.yaw;
 
-            // Smooth Articulated Jaw / Mouth Sync (Clearly visible mouth opening + tongue)
-            t.mouthOpen += (mouthTarget - t.mouthOpen) * 0.35;
-            t.jawPivot.rotation.x = t.mouthOpen * 0.92;
-            t.jawPivot.position.y = -0.16 - t.mouthOpen * 0.08;
-            if (t.mouthCavity) {
-                t.mouthCavity.scale.y = 0.25 + t.mouthOpen * 1.45;
+            // Limb & Breathing Animation
+            const nowSec = performance.now() * 0.001;
+            const legSwing = playerState.moving ? Math.sin(nowSec * 12) * 0.65 : 0;
+            if (leftLeg) leftLeg.rotation.x = legSwing;
+            if (rightLeg) rightLeg.rotation.x = -legSwing;
+            if (leftArm) leftArm.rotation.x = -legSwing * 0.85 + Math.sin(nowSec * 3) * 0.05;
+            if (rightArm) rightArm.rotation.x = legSwing * 0.85 - Math.sin(nowSec * 3) * 0.05;
+            if (headGroup) headGroup.position.y = 3.25 + Math.sin(nowSec * 2.6) * 0.05;
+
+            const posBadge = document.getElementById('hud-pos-badge');
+            if (posBadge) {
+                posBadge.textContent = `${Math.round(playerState.x)}, ${Math.round(playerState.z)}`;
             }
         }
 
-        // Main Game Loop
-        const clock = new THREE.Clock();
+        function updateCamera() {
+            if (!camera) return;
+
+            if (cameraMode === 'first' && inGame) {
+                camera.position.set(playerState.x, playerState.y + 3.45, playerState.z);
+                const lookX = playerState.x + Math.sin(orbitYaw) * Math.cos(orbitPitch) * 20;
+                const lookY = playerState.y + 3.45 + Math.sin(orbitPitch) * 20;
+                const lookZ = playerState.z + Math.cos(orbitYaw) * Math.cos(orbitPitch) * 20;
+                camera.lookAt(lookX, lookY, lookZ);
+            } else {
+                const targetX = playerState.x;
+                const targetY = playerState.y + 2.5;
+                const targetZ = playerState.z;
+
+                const camX = targetX - Math.sin(orbitYaw) * Math.cos(orbitPitch) * orbitDistance;
+                const camY = Math.max(1.2, targetY + Math.sin(orbitPitch) * orbitDistance);
+                const camZ = targetZ - Math.cos(orbitYaw) * Math.cos(orbitPitch) * orbitDistance;
+
+                camera.position.set(camX, camY, camZ);
+                camera.lookAt(targetX, targetY, targetZ);
+            }
+
+            if (snowPoints) {
+                snowPoints.position.set(playerState.x, 0, playerState.z);
+            }
+        }
+
+        let lastFrameTime = performance.now();
         function animate() {
             requestAnimationFrame(animate);
-            const dt = Math.min(clock.getDelta(), 0.05);
+            try {
+                const now = performance.now();
+                const dt = Math.min(0.05, (now - lastFrameTime) * 0.001);
+                lastFrameTime = now;
 
-            // 1. Snowfall update
-            if (snowEnabled && snowSystem) {
-                const pos = snowSystem.geometry.attributes.position.array;
-                for (let i = 0; i < pos.length; i += 3) {
-                    pos[i + 1] -= dt * 3.5;
-                    pos[i] += Math.sin(clock.elapsedTime + i) * dt * 0.6;
-                    if (pos[i + 1] < 0) pos[i + 1] = 38;
-                }
-                snowSystem.geometry.attributes.position.needsUpdate = true;
-            }
+                updatePlayerMovement(dt);
+                updateLipSync(now * 0.001);
+                updateCamera();
 
-            // 2. Voice Chat Volume Analysis
-            let mouthTarget = 0;
-            if (micEnabled && analyser && dataArray) {
-                analyser.getByteFrequencyData(dataArray);
-                let sum = 0;
-                for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
-                const avg = sum / dataArray.length;
-                currentVoiceVolume = Math.min(1, avg / 55);
-                mouthTarget = currentVoiceVolume;
-                document.getElementById('voice-meter-bar').style.width = (currentVoiceVolume * 100) + '%';
-                document.getElementById('hud-mic-btn').classList.toggle('speaking-active', currentVoiceVolume > 0.15);
-            }
-
-            if (simulatedTalkTimer > 0 || isHoldingTestTalk) {
-                if (simulatedTalkTimer > 0) simulatedTalkTimer -= dt;
-                mouthTarget = Math.max(mouthTarget, 0.35 + Math.abs(Math.sin(clock.elapsedTime * 16)) * 0.65);
-            }
-
-            const isPlayerSpeaking = mouthTarget > 0.15;
-            document.getElementById('player-mic-dot').classList.toggle('hidden', !isPlayerSpeaking);
-
-            // 3. Player Movement & Physics
-            let isMoving = false;
-            if (gameMode === 'playing') {
-                const speed = 11.5;
-                const moveDir = new THREE.Vector3();
-                const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-                const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-
-                if (keys['KeyW'] || keys['ArrowUp']) moveDir.add(forward);
-                if (keys['KeyS'] || keys['ArrowDown']) moveDir.sub(forward);
-                if (keys['KeyA'] || keys['ArrowLeft']) moveDir.add(right);
-                if (keys['KeyD'] || keys['ArrowRight']) moveDir.sub(right);
-
-                if (moveDir.lengthSq() > 0) {
-                    isMoving = true;
-                    moveDir.normalize();
-                    playerTurtle.group.position.x += moveDir.x * speed * dt;
-                    playerTurtle.group.position.z += moveDir.z * speed * dt;
-                    if (cameraMode === 'third') {
-                        const targetRot = Math.atan2(moveDir.x, moveDir.z);
-                        let diff = targetRot - playerTurtle.group.rotation.y;
-                        while (diff > Math.PI) diff -= Math.PI * 2;
-                        while (diff < -Math.PI) diff += Math.PI * 2;
-                        playerTurtle.group.rotation.y += diff * 0.18;
-                    } else {
-                        playerTurtle.group.rotation.y = yaw;
+                if (snowPoints) {
+                    const posAttr = snowPoints.geometry.getAttribute('position');
+                    for (let i = 1; i < posAttr.count * 3; i += 3) {
+                        posAttr.array[i] -= 18 * dt;
+                        if (posAttr.array[i] < 0) posAttr.array[i] = 140;
                     }
-                } else if (cameraMode === 'fpv') {
-                    playerTurtle.group.rotation.y = yaw;
+                    posAttr.needsUpdate = true;
                 }
 
-                // Island Boundary clamp (expanded for huge 102-radius winter map)
-                const distFromCenter = Math.hypot(playerTurtle.group.position.x, playerTurtle.group.position.z);
-                if (distFromCenter > 102) {
-                    const scale = 102 / distFromCenter;
-                    playerTurtle.group.position.x *= scale;
-                    playerTurtle.group.position.z *= scale;
+                if (renderer && scene && camera) {
+                    renderer.render(scene, camera);
                 }
+            } catch (err) {
+                console.error('Frame error:', err);
+            }
+        }
 
-                // Jump & Gravity
-                if (keys['Space'] && playerState.onGround) {
-                    playerState.vel.y = 11.5;
-                    playerState.onGround = false;
-                }
-                playerState.vel.y -= 28 * dt;
-                playerTurtle.group.position.y += playerState.vel.y * dt;
+        // =========================================================================
+        // ROOM CODE & EVENT BINDINGS
+        // =========================================================================
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars[Math.floor(Math.random() * chars.length)];
+            }
+            return code;
+        }
 
-                // Platform collision
-                let groundY = 0;
-                const px = playerTurtle.group.position.x;
-                const pz = playerTurtle.group.position.z;
-                for (let pl of platforms) {
-                    if (px >= pl.minX - 0.6 && px <= pl.maxX + 0.6 && pz >= pl.minZ - 0.6 && pz <= pl.maxZ + 0.6) {
-                        if (playerTurtle.group.position.y >= pl.topY - 0.8 && playerState.vel.y <= 0) {
-                            groundY = Math.max(groundY, pl.topY);
-                        }
-                    }
-                }
-
-                if (playerTurtle.group.position.y <= groundY) {
-                    playerTurtle.group.position.y = groundY;
-                    playerState.vel.y = 0;
-                    playerState.onGround = true;
-                }
-            } else {
-                // Menu idle rotation
-                menuOrbitAngle += dt * 0.25;
+        async function enterRoom(rawCode, isHost) {
+            const cleanCode = (rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+            if (!cleanCode) {
+                showToast('Enter a valid room code or click HOST');
+                return;
             }
 
-            animateTurtleModel(playerTurtle, dt, isMoving, mouthTarget);
-
-            // 4. Update Camera (Menu Orbit vs FPV vs 3rd Person)
-            if (gameMode === 'menu') {
-                const rad = 6.8;
-                camera.position.set(
-                    playerTurtle.group.position.x + Math.sin(menuOrbitAngle) * rad,
-                    playerTurtle.group.position.y + 3.0,
-                    playerTurtle.group.position.z + Math.cos(menuOrbitAngle) * rad
-                );
-                camera.lookAt(playerTurtle.group.position.x, playerTurtle.group.position.y + 1.85, playerTurtle.group.position.z);
-                playerTurtle.headGroup.visible = true;
-                document.getElementById('player-nametag').style.opacity = '0';
-            } else if (cameraMode === 'fpv') {
-                playerTurtle.headGroup.visible = false;
-                const headWorld = new THREE.Vector3(0, 2.65, 0.35);
-                headWorld.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-                camera.position.copy(playerTurtle.group.position).add(headWorld);
-                const lookTarget = new THREE.Vector3(
-                    camera.position.x + Math.sin(yaw) * 10,
-                    camera.position.y - Math.sin(pitch) * 10,
-                    camera.position.z + Math.cos(yaw) * 10
-                );
-                camera.lookAt(lookTarget);
-                document.getElementById('player-nametag').style.opacity = '0';
-            } else {
-                playerTurtle.headGroup.visible = true;
-                const dist = 8.4;
-                const cx = playerTurtle.group.position.x - Math.sin(yaw) * Math.cos(pitch) * dist;
-                const cy = playerTurtle.group.position.y + 2.8 + Math.sin(pitch) * dist;
-                const cz = playerTurtle.group.position.z - Math.cos(yaw) * Math.cos(pitch) * dist;
-                camera.position.lerp(new THREE.Vector3(cx, Math.max(0.8, cy), cz), 0.16);
-                camera.lookAt(playerTurtle.group.position.x, playerTurtle.group.position.y + 1.9, playerTurtle.group.position.z);
-                updateNameTag(document.getElementById('player-nametag'), playerTurtle.group.position);
+            activeRoomCode = cleanCode;
+            const roomBadge = document.getElementById('hud-room-badge');
+            const roomCodeSpan = document.getElementById('hud-room-code');
+            if (roomBadge && roomCodeSpan) {
+                roomCodeSpan.textContent = activeRoomCode;
+                roomBadge.classList.remove('hidden');
+                roomBadge.classList.add('flex');
             }
 
-            // 5. Update Remote Multiplayer Players (Smooth interpolation & Lip Sync)
-            Object.values(remotePlayers).forEach(rp => {
-                rp.turtle.group.position.lerp(rp.targetPos, 0.2);
-                rp.turtle.group.rotation.y += (rp.targetRotY - rp.turtle.group.rotation.y) * 0.2;
-                animateTurtleModel(rp.turtle, dt, rp.isMoving, rp.mouthOpen);
-                rp.micIcon.classList.toggle('hidden', rp.mouthOpen <= 0.15);
-                updateNameTag(rp.tagEl, rp.turtle.group.position);
+            startGame();
+
+            const mp = window.multiplayerAPI || multiplayerAPI;
+            if (mp && typeof mp.joinRoom === 'function') {
+                await mp.joinRoom(activeRoomCode);
+                if (mp.hasCloud) {
+                    showToast(isHost ? `Hosting Room ${activeRoomCode}` : `Joined Room ${activeRoomCode}`);
+                } else {
+                    showToast(`Entered Room ${activeRoomCode} (Standalone Mode)`);
+                }
+            }
+            updateOnlineCountUI();
+        }
+
+        function leaveRoom() {
+            const mp = window.multiplayerAPI || multiplayerAPI;
+            if (mp && typeof mp.leaveRoom === 'function') {
+                mp.leaveRoom();
+            }
+            activeRoomCode = null;
+            const roomBadge = document.getElementById('hud-room-badge');
+            if (roomBadge) {
+                roomBadge.classList.add('hidden');
+                roomBadge.classList.remove('flex');
+            }
+            updateOnlineCountUI();
+            showToast('Left Room');
+        }
+
+        function bindUIEvents() {
+            document.getElementById('skip-intro-btn')?.addEventListener('click', dismissIntro);
+            document.getElementById('play-solo-btn')?.addEventListener('click', startGame);
+            document.getElementById('hud-menu-btn')?.addEventListener('click', openMainMenu);
+
+            document.getElementById('menu-host-btn')?.addEventListener('click', () => {
+                const code = generateRoomCode();
+                const input = document.getElementById('menu-room-input');
+                if (input) input.value = code;
+                enterRoom(code, true);
             });
 
-            renderer.render(scene, camera);
+            document.getElementById('menu-join-btn')?.addEventListener('click', () => {
+                const input = document.getElementById('menu-room-input');
+                enterRoom(input ? input.value : '', false);
+            });
+
+            document.getElementById('hud-copy-code-btn')?.addEventListener('click', () => {
+                if (!activeRoomCode) return;
+                const helper = document.createElement('textarea');
+                helper.value = activeRoomCode;
+                document.body.appendChild(helper);
+                helper.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(`Copied Code: ${activeRoomCode}`);
+                } catch (e) {
+                    showToast(`Room Code: ${activeRoomCode}`);
+                }
+                document.body.removeChild(helper);
+            });
+
+            document.getElementById('hud-leave-room-btn')?.addEventListener('click', leaveRoom);
+
+            // Species buttons
+            document.querySelectorAll('.species-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    cosmetics.species = btn.dataset.species;
+                    syncCosmeticsUI();
+                    rebuildLocalPlayerMesh();
+                });
+            });
+
+            // Hat buttons
+            document.querySelectorAll('.hat-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    cosmetics.hat = btn.dataset.hat;
+                    syncCosmeticsUI();
+                    rebuildLocalPlayerMesh();
+                });
+            });
+
+            // Shell toggles
+            const toggleShell = () => {
+                cosmetics.shellOn = !cosmetics.shellOn;
+                syncCosmeticsUI();
+                if (shellMesh) shellMesh.visible = cosmetics.shellOn;
+            };
+            document.getElementById('menu-shell-toggle')?.addEventListener('click', toggleShell);
+            document.getElementById('hud-shell-btn')?.addEventListener('click', toggleShell);
+
+            // Scarf & Back cycles
+            document.getElementById('cycle-scarf-btn')?.addEventListener('click', () => {
+                cosmetics.scarfIdx = (cosmetics.scarfIdx + 1) % scarfPresets.length;
+                syncCosmeticsUI();
+                rebuildLocalPlayerMesh();
+            });
+
+            document.getElementById('cycle-back-btn')?.addEventListener('click', () => {
+                cosmetics.backIdx = (cosmetics.backIdx + 1) % backPresets.length;
+                syncCosmeticsUI();
+                rebuildLocalPlayerMesh();
+            });
+
+            // HUD quick controls
+            const toggleCam = () => {
+                cameraMode = cameraMode === 'third' ? 'first' : 'third';
+                applyCameraMode();
+            };
+            document.getElementById('hud-cam-btn')?.addEventListener('click', toggleCam);
+
+            document.getElementById('hud-species-btn')?.addEventListener('click', () => {
+                const idx = speciesList.indexOf(cosmetics.species);
+                cosmetics.species = speciesList[(idx + 1) % speciesList.length];
+                syncCosmeticsUI();
+                rebuildLocalPlayerMesh();
+            });
+
+            document.getElementById('hud-mic-btn')?.addEventListener('click', toggleMicrophone);
+
+            const talkBtn = document.getElementById('hud-talk-btn');
+            if (talkBtn) {
+                const startTalk = (e) => {
+                    e.preventDefault();
+                    holdTalking = true;
+                };
+                const stopTalk = () => {
+                    holdTalking = false;
+                };
+                talkBtn.addEventListener('mousedown', startTalk);
+                talkBtn.addEventListener('touchstart', startTalk, { passive: false });
+                window.addEventListener('mouseup', stopTalk);
+                window.addEventListener('touchend', stopTalk);
+            }
+
+            // Touch D-Pad & Jump
+            document.querySelectorAll('.touch-key').forEach((btn) => {
+                const keyCode = btn.dataset.key;
+                if (!keyCode) return;
+                const press = (e) => {
+                    e.preventDefault();
+                    keysPressed.add(keyCode);
+                };
+                const release = () => {
+                    keysPressed.delete(keyCode);
+                };
+                btn.addEventListener('touchstart', press, { passive: false });
+                btn.addEventListener('touchend', release);
+                btn.addEventListener('touchcancel', release);
+                btn.addEventListener('mousedown', press);
+                btn.addEventListener('mouseup', release);
+            });
+
+            // Keyboard controls
+            window.addEventListener('keydown', (e) => {
+                if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+                keysPressed.add(e.code);
+                if (e.code === 'KeyV' && inGame) {
+                    toggleCam();
+                }
+                if (e.code === 'KeyT' && inGame) {
+                    holdTalking = true;
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                keysPressed.delete(e.code);
+                if (e.code === 'KeyT') {
+                    holdTalking = false;
+                }
+            });
+
+            // Pointer look orbit
+            const canvas = document.getElementById('game-canvas');
+            canvas.addEventListener('pointerdown', (e) => {
+                isDraggingLook = true;
+                dragMoved = false;
+                lastPointerX = e.clientX;
+                lastPointerY = e.clientY;
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!isDraggingLook) return;
+                const dx = e.clientX - lastPointerX;
+                const dy = e.clientY - lastPointerY;
+                if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragMoved = true;
+                lastPointerX = e.clientX;
+                lastPointerY = e.clientY;
+
+                orbitYaw -= dx * 0.0065;
+                orbitPitch = Math.max(-0.35, Math.min(1.15, orbitPitch + dy * 0.0055));
+            });
+
+            window.addEventListener('pointerup', () => {
+                isDraggingLook = false;
+            });
+
+            window.addEventListener('resize', () => {
+                try {
+                    if (!camera || !renderer) return;
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                } catch (err) {
+                    console.error('Resize error:', err);
+                }
+            });
         }
 
-        window.onload = init;
+        // Boot
+        bindUIEvents();
+        try {
+            initScene();
+            animate();
+        } catch (err) {
+            console.error('Game initialization error:', err);
+        }
+
+        setTimeout(() => {
+            if (!introDismissed) {
+                dismissIntro();
+            }
+        }, 2600);
     </script>
 
-    <!-- Real-Time Room-Code Multiplayer Module (Cloud + Same-Browser Broadcast Sync) -->
+    <!-- Cloud Multiplayer Module (Activates when Firebase environment variables are injected) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        function upsertRemotePlayer(uid, data) {
-            if (!scene || !data) return;
-            if (!remotePlayers[uid]) {
-                const t = createToonTurtle({
-                    species: data.cosmetics?.species || 'turtle',
-                    shellColor: data.cosmetics?.color || '#0284c7',
-                    hat: data.cosmetics?.hat || 'santa',
-                    neck: data.cosmetics?.neck || 'scarf-red',
-                    back: data.cosmetics?.back || 'none',
-                    hasShell: data.cosmetics?.hasShell !== undefined ? data.cosmetics.hasShell : true
-                });
-                t.group.position.set(data.x || 0, data.y || 0, data.z || 0);
-                scene.add(t.group);
-
-                const tag = document.createElement('div');
-                tag.className = 'nametag text-white flex items-center gap-1';
-                tag.innerHTML = `<span class="bot-mic hidden">🔊</span><span class="rp-name">${data.name || 'Turtle'}</span>`;
-                document.getElementById('nametags-container').appendChild(tag);
-
-                remotePlayers[uid] = {
-                    turtle: t,
-                    tagEl: tag,
-                    micIcon: tag.querySelector('.bot-mic'),
-                    nameEl: tag.querySelector('.rp-name'),
-                    targetPos: new THREE.Vector3(data.x || 0, data.y || 0, data.z || 0),
-                    targetRotY: data.rotY || 0,
-                    isMoving: !!data.isMoving,
-                    mouthOpen: data.mouthOpen || 0,
-                    lastSeen: Date.now()
-                };
-            } else {
-                const rp = remotePlayers[uid];
-                rp.targetPos.set(data.x || 0, data.y || 0, data.z || 0);
-                rp.targetRotY = data.rotY || 0;
-                rp.isMoving = !!data.isMoving;
-                rp.mouthOpen = data.mouthOpen || 0;
-                rp.nameEl.textContent = data.name || 'Turtle';
-                rp.lastSeen = Date.now();
-                if (data.cosmetics) applyCosmetics(rp.turtle, data.cosmetics);
-            }
-        }
-
-        function removeRemotePlayer(uid) {
-            if (!remotePlayers[uid]) return;
-            scene.remove(remotePlayers[uid].turtle.group);
-            remotePlayers[uid].tagEl.remove();
-            delete remotePlayers[uid];
-        }
-
+        const appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'hexforge-winter-sandbox';
         let db = null;
-        let appId = 'hexforge-turtle-sandbox';
-        let broadcastChannel = null;
-        let pruneTimer = null;
+        let auth = null;
+        let authReady = false;
 
-        try {
-            appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'hexforge-turtle-sandbox';
-            const firebaseConfig = typeof __firebase_config !== 'undefined' && __firebase_config ? JSON.parse(__firebase_config) : null;
+        function getPlayerDocRef(code, uid) {
+            return doc(db, 'artifacts', appId, 'public', 'data', `room_${code}`, uid);
+        }
 
-            if (firebaseConfig) {
+        function getRoomCollectionRef(code) {
+            return collection(db, 'artifacts', appId, 'public', 'data', `room_${code}`);
+        }
+
+        async function initCloudAuth() {
+            if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                return;
+            }
+            try {
+                const firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+                if (!firebaseConfig || !firebaseConfig.apiKey) return;
+
                 const app = initializeApp(firebaseConfig);
-                const auth = getAuth(app);
+                auth = getAuth(app);
                 db = getFirestore(app);
 
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
@@ -1716,127 +1484,131 @@
                 } else {
                     await signInAnonymously(auth);
                 }
-                if (auth.currentUser?.uid) {
-                    currentUserId = auth.currentUser.uid;
-                }
-            }
-        } catch (e) {
-            console.warn('Cloud auth fallback active:', e);
-        }
 
-        function buildPayload() {
-            const isMoving = !!(keys['KeyW'] || keys['KeyS'] || keys['KeyA'] || keys['KeyD'] || keys['ArrowUp'] || keys['ArrowDown'] || keys['ArrowLeft'] || keys['ArrowRight']);
-            return {
-                uid: currentUserId,
-                name: playerState?.name || 'ShellFrost',
-                x: Number((playerTurtle?.group.position.x || 0).toFixed(2)),
-                y: Number((playerTurtle?.group.position.y || 0).toFixed(2)),
-                z: Number((playerTurtle?.group.position.z || 0).toFixed(2)),
-                rotY: Number((playerTurtle?.group.rotation.y || 0).toFixed(2)),
-                isMoving,
-                mouthOpen: Number((playerTurtle?.mouthOpen || 0).toFixed(2)),
-                cosmetics: playerTurtle?.cosmetics || {},
-                updatedAt: Date.now()
-            };
-        }
-
-        multiplayerAPI = {
-            ready: true,
-            async joinRoom(code) {
-                if (!code || !currentUserId) return;
-                if (unsubscribeRoom) { unsubscribeRoom(); unsubscribeRoom = null; }
-                if (syncInterval) { clearInterval(syncInterval); syncInterval = null; }
-                if (broadcastChannel) { broadcastChannel.close(); broadcastChannel = null; }
-                if (pruneTimer) { clearInterval(pruneTimer); pruneTimer = null; }
-
-                // 1. Same-browser multi-tab BroadcastChannel for instant local testing across tabs
-                if (typeof BroadcastChannel !== 'undefined') {
-                    broadcastChannel = new BroadcastChannel(`hexforge_room_${code}`);
-                    broadcastChannel.onmessage = (ev) => {
-                        const msg = ev.data;
-                        if (!msg || msg.uid === currentUserId) return;
-                        if (msg.type === 'leave') {
-                            removeRemotePlayer(msg.uid);
-                            updateOnlineCountUI();
-                        } else if (msg.type === 'state' && msg.payload) {
-                            upsertRemotePlayer(msg.uid, msg.payload);
-                            updateOnlineCountUI();
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        currentUserId = user.uid;
+                        window.currentUserId = user.uid;
+                        authReady = true;
+                        if (window.multiplayerAPI) {
+                            window.multiplayerAPI.hasCloud = Boolean(db && authReady);
                         }
-                    };
-                }
-
-                // 2. Cloud Firestore real-time room collection under /artifacts/{appId}/public/data/rooms_{code}
-                let myDoc = null;
-                if (db) {
-                    const roomCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${code}`);
-                    myDoc = doc(roomCol, currentUserId);
-
-                    unsubscribeRoom = onSnapshot(roomCol, (snap) => {
-                        const seen = new Set();
-                        const now = Date.now();
-                        snap.forEach((docSnap) => {
-                            const uid = docSnap.id;
-                            if (uid === currentUserId) return;
-                            const data = docSnap.data();
-                            if (data.updatedAt && now - data.updatedAt > 15000) return;
-                            seen.add(uid);
-                            upsertRemotePlayer(uid, data);
-                        });
-
-                        Object.keys(remotePlayers).forEach((uid) => {
-                            if (!seen.has(uid)) {
-                                removeRemotePlayer(uid);
-                            }
-                        });
-                        updateOnlineCountUI();
-                    }, (err) => {
-                        console.warn('Firestore room listener error:', err);
-                    });
-                }
-
-                // Prune inactive peers who stopped sending updates
-                pruneTimer = setInterval(() => {
-                    const now = Date.now();
-                    let changed = false;
-                    Object.keys(remotePlayers).forEach((uid) => {
-                        if (remotePlayers[uid].lastSeen && now - remotePlayers[uid].lastSeen > 8000) {
-                            removeRemotePlayer(uid);
-                            changed = true;
+                        const statusEl = document.getElementById('menu-cloud-status');
+                        if (statusEl && window.multiplayerAPI?.hasCloud) {
+                            statusEl.textContent = 'Cloud Room Sync Ready';
                         }
-                    });
-                    if (changed) updateOnlineCountUI();
-                }, 2000);
-
-                const pushState = () => {
-                    if (!playerTurtle || gameMode !== 'playing' || !activeRoomCode) return;
-                    const payload = buildPayload();
-                    if (broadcastChannel) {
-                        broadcastChannel.postMessage({ type: 'state', uid: currentUserId, payload });
                     }
-                    if (myDoc && currentUserId) {
-                        setDoc(myDoc, payload, { merge: true }).catch(() => {});
+                });
+
+                if (auth.currentUser) {
+                    currentUserId = auth.currentUser.uid;
+                    window.currentUserId = auth.currentUser.uid;
+                    authReady = true;
+                }
+            } catch (err) {
+                console.warn('Cloud multiplayer skipped:', err);
+            }
+        }
+
+        window.multiplayerAPI = {
+            ready: true,
+            hasCloud: false,
+            async joinRoom(code) {
+                if (!authReady && typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    await initCloudAuth();
+                }
+                this.hasCloud = Boolean(db && authReady);
+                if (!this.hasCloud || !auth.currentUser) {
+                    updateOnlineCountUI();
+                    return;
+                }
+
+                currentUserId = auth.currentUser.uid;
+                window.currentUserId = auth.currentUser.uid;
+
+                if (unsubscribeRoom) {
+                    try { unsubscribeRoom(); } catch (e) {}
+                    unsubscribeRoom = null;
+                }
+                if (syncInterval) {
+                    clearInterval(syncInterval);
+                    syncInterval = null;
+                }
+
+                const pushState = async () => {
+                    if (!auth.currentUser || !db || !activeRoomCode) return;
+                    try {
+                        await setDoc(getPlayerDocRef(activeRoomCode, currentUserId), {
+                            uid: currentUserId,
+                            x: playerState.x,
+                            y: playerState.y,
+                            z: playerState.z,
+                            yaw: playerState.yaw,
+                            moving: playerState.moving,
+                            jumping: playerState.jumping,
+                            talking: isTalking,
+                            mouthOpen: mouthOpenAmount,
+                            cosmetics: { ...cosmetics },
+                            updatedAt: Date.now()
+                        }, { merge: true });
+                    } catch (err) {
+                        console.warn('Sync write failed:', err);
                     }
                 };
 
-                pushState();
+                await pushState();
                 syncInterval = setInterval(pushState, 120);
+
+                unsubscribeRoom = onSnapshot(
+                    getRoomCollectionRef(code),
+                    (snapshot) => {
+                        const now = Date.now();
+                        snapshot.docChanges().forEach((change) => {
+                            const data = change.doc.data();
+                            const pid = change.doc.id;
+                            if (!pid || pid === currentUserId) return;
+
+                            if (change.type === 'removed' || !data || (now - (data.updatedAt || 0) > 10000)) {
+                                removeRemotePlayer(pid);
+                                return;
+                            }
+
+                            updateRemotePlayer(pid, data);
+                        });
+                        updateOnlineCountUI();
+                    },
+                    (error) => {
+                        console.warn('Room listener error:', error);
+                    }
+                );
             },
             leaveRoom() {
-                const leavingCode = activeRoomCode;
-                if (syncInterval) { clearInterval(syncInterval); syncInterval = null; }
-                if (pruneTimer) { clearInterval(pruneTimer); pruneTimer = null; }
-                if (unsubscribeRoom) { unsubscribeRoom(); unsubscribeRoom = null; }
-                if (broadcastChannel) {
-                    broadcastChannel.postMessage({ type: 'leave', uid: currentUserId });
-                    broadcastChannel.close();
-                    broadcastChannel = null;
+                const codeToLeave = activeRoomCode;
+                if (unsubscribeRoom) {
+                    try { unsubscribeRoom(); } catch (e) {}
+                    unsubscribeRoom = null;
                 }
-                if (db && leavingCode && currentUserId) {
-                    const myDoc = doc(db, 'artifacts', appId, 'public', 'data', `rooms_${leavingCode}`, currentUserId);
-                    deleteDoc(myDoc).catch(() => {});
+                if (syncInterval) {
+                    clearInterval(syncInterval);
+                    syncInterval = null;
                 }
+                if (db && auth && auth.currentUser && codeToLeave) {
+                    deleteDoc(getPlayerDocRef(codeToLeave, auth.currentUser.uid)).catch(() => {});
+                }
+                remotePlayers.forEach((p) => {
+                    if (p.group && scene) scene.remove(p.group);
+                });
+                remotePlayers.clear();
+                updateOnlineCountUI();
             }
         };
+        multiplayerAPI = window.multiplayerAPI;
+
+        initCloudAuth().then(() => {
+            if (window.multiplayerAPI) {
+                window.multiplayerAPI.hasCloud = Boolean(db && authReady);
+            }
+        });
     </script>
 </body>
 </html>
