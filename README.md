@@ -499,8 +499,8 @@
         let playerTurtle, playerState;
         let remotePlayers = {}; // keyed by uid
         let activeRoomCode = null;
-        let firebaseAPI = null;
-        let currentUserId = null;
+        let multiplayerAPI = null;
+        let currentUserId = 'local_' + Math.random().toString(36).slice(2, 9);
         let syncInterval = null;
         let unsubscribeRoom = null;
         let snowSystem, snowEnabled = true;
@@ -850,16 +850,16 @@
             document.getElementById('hud-room-code').textContent = activeRoomCode;
             showToast(isHost ? `Hosting Room ${activeRoomCode}! Share it with friends.` : `Joined Room ${activeRoomCode}!`);
 
-            if (firebaseAPI && firebaseAPI.ready) {
-                firebaseAPI.joinRoom(activeRoomCode);
+            if (multiplayerAPI && multiplayerAPI.ready) {
+                await multiplayerAPI.joinRoom(activeRoomCode);
             } else {
-                showToast(`Room ${activeRoomCode} active (offline preview mode)`);
+                showToast(`Room ${activeRoomCode} active (same-browser tab sync)`);
             }
             updateOnlineCountUI();
         }
 
         function leaveRoomToMenu() {
-            if (firebaseAPI && firebaseAPI.ready) firebaseAPI.leaveRoom();
+            if (multiplayerAPI && multiplayerAPI.ready) multiplayerAPI.leaveRoom();
             Object.values(remotePlayers).forEach(rp => {
                 scene.remove(rp.turtle.group);
                 rp.tagEl.remove();
@@ -1642,124 +1642,201 @@
         window.onload = init;
     </script>
 
-    <!-- Firebase Room-Code Multiplayer Module -->
+    <!-- Real-Time Room-Code Multiplayer Module (Cloud + Same-Browser Broadcast Sync) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+        function upsertRemotePlayer(uid, data) {
+            if (!scene || !data) return;
+            if (!remotePlayers[uid]) {
+                const t = createToonTurtle({
+                    species: data.cosmetics?.species || 'turtle',
+                    shellColor: data.cosmetics?.color || '#0284c7',
+                    hat: data.cosmetics?.hat || 'santa',
+                    neck: data.cosmetics?.neck || 'scarf-red',
+                    back: data.cosmetics?.back || 'none',
+                    hasShell: data.cosmetics?.hasShell !== undefined ? data.cosmetics.hasShell : true
+                });
+                t.group.position.set(data.x || 0, data.y || 0, data.z || 0);
+                scene.add(t.group);
+
+                const tag = document.createElement('div');
+                tag.className = 'nametag text-white flex items-center gap-1';
+                tag.innerHTML = `<span class="bot-mic hidden">🔊</span><span class="rp-name">${data.name || 'Turtle'}</span>`;
+                document.getElementById('nametags-container').appendChild(tag);
+
+                remotePlayers[uid] = {
+                    turtle: t,
+                    tagEl: tag,
+                    micIcon: tag.querySelector('.bot-mic'),
+                    nameEl: tag.querySelector('.rp-name'),
+                    targetPos: new THREE.Vector3(data.x || 0, data.y || 0, data.z || 0),
+                    targetRotY: data.rotY || 0,
+                    isMoving: !!data.isMoving,
+                    mouthOpen: data.mouthOpen || 0,
+                    lastSeen: Date.now()
+                };
+            } else {
+                const rp = remotePlayers[uid];
+                rp.targetPos.set(data.x || 0, data.y || 0, data.z || 0);
+                rp.targetRotY = data.rotY || 0;
+                rp.isMoving = !!data.isMoving;
+                rp.mouthOpen = data.mouthOpen || 0;
+                rp.nameEl.textContent = data.name || 'Turtle';
+                rp.lastSeen = Date.now();
+                if (data.cosmetics) applyCosmetics(rp.turtle, data.cosmetics);
+            }
+        }
+
+        function removeRemotePlayer(uid) {
+            if (!remotePlayers[uid]) return;
+            scene.remove(remotePlayers[uid].turtle.group);
+            remotePlayers[uid].tagEl.remove();
+            delete remotePlayers[uid];
+        }
+
+        let db = null;
+        let appId = 'hexforge-turtle-sandbox';
+        let broadcastChannel = null;
+        let pruneTimer = null;
+
         try {
-            const appId = typeof __app_id !== 'undefined' ? __app_id : 'hexforge-turtle-sandbox';
-            const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+            appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'hexforge-turtle-sandbox';
+            const firebaseConfig = typeof __firebase_config !== 'undefined' && __firebase_config ? JSON.parse(__firebase_config) : null;
+
             if (firebaseConfig) {
                 const app = initializeApp(firebaseConfig);
                 const auth = getAuth(app);
-                const db = getFirestore(app);
+                db = getFirestore(app);
 
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
                 } else {
                     await signInAnonymously(auth);
                 }
-                currentUserId = auth.currentUser?.uid;
-
-                firebaseAPI = {
-                    ready: true,
-                    joinRoom(code) {
-                        if (!currentUserId) return;
-                        if (unsubscribeRoom) unsubscribeRoom();
-                        if (syncInterval) clearInterval(syncInterval);
-
-                        const roomCol = collection(db, 'artifacts', appId, 'public', 'data', `room_${code}`);
-                        const myDoc = doc(roomCol, currentUserId);
-
-                        // Real-time listener for all players in this room
-                        unsubscribeRoom = onSnapshot(roomCol, (snap) => {
-                            const seen = new Set();
-                            snap.forEach(docSnap => {
-                                const uid = docSnap.id;
-                                if (uid === currentUserId) return;
-                                seen.add(uid);
-                                const data = docSnap.data();
-
-                                if (!remotePlayers[uid]) {
-                                    const t = createToonTurtle({
-                                        species: data.cosmetics?.species || 'turtle',
-                                        shellColor: data.cosmetics?.color || '#0284c7',
-                                        hat: data.cosmetics?.hat || 'santa',
-                                        neck: data.cosmetics?.neck || 'scarf-red',
-                                        back: data.cosmetics?.back || 'none',
-                                        hasShell: data.cosmetics?.hasShell !== undefined ? data.cosmetics.hasShell : true
-                                    });
-                                    t.group.position.set(data.x || 0, data.y || 0, data.z || 0);
-                                    scene.add(t.group);
-
-                                    const tag = document.createElement('div');
-                                    tag.className = 'nametag text-white flex items-center gap-1';
-                                    tag.innerHTML = `<span class="bot-mic hidden">🔊</span><span class="rp-name">${data.name || 'Turtle'}</span>`;
-                                    document.getElementById('nametags-container').appendChild(tag);
-
-                                    remotePlayers[uid] = {
-                                        turtle: t,
-                                        tagEl: tag,
-                                        micIcon: tag.querySelector('.bot-mic'),
-                                        nameEl: tag.querySelector('.rp-name'),
-                                        targetPos: new THREE.Vector3(data.x || 0, data.y || 0, data.z || 0),
-                                        targetRotY: data.rotY || 0,
-                                        isMoving: !!data.isMoving,
-                                        mouthOpen: data.mouthOpen || 0
-                                    };
-                                } else {
-                                    const rp = remotePlayers[uid];
-                                    rp.targetPos.set(data.x || 0, data.y || 0, data.z || 0);
-                                    rp.targetRotY = data.rotY || 0;
-                                    rp.isMoving = !!data.isMoving;
-                                    rp.mouthOpen = data.mouthOpen || 0;
-                                    rp.nameEl.textContent = data.name || 'Turtle';
-                                    if (data.cosmetics) applyCosmetics(rp.turtle, data.cosmetics);
-                                }
-                            });
-
-                            Object.keys(remotePlayers).forEach(uid => {
-                                if (!seen.has(uid)) {
-                                    scene.remove(remotePlayers[uid].turtle.group);
-                                    remotePlayers[uid].tagEl.remove();
-                                    delete remotePlayers[uid];
-                                }
-                            });
-                            updateOnlineCountUI();
-                        }, (err) => console.warn('Room sync error:', err));
-
-                        // Push local player state ~8 times/sec
-                        syncInterval = setInterval(() => {
-                            if (!playerTurtle || gameMode !== 'playing') return;
-                            const isMoving = !!(keys['KeyW'] || keys['KeyS'] || keys['KeyA'] || keys['KeyD']);
-                            setDoc(myDoc, {
-                                name: playerState.name,
-                                x: Number(playerTurtle.group.position.x.toFixed(2)),
-                                y: Number(playerTurtle.group.position.y.toFixed(2)),
-                                z: Number(playerTurtle.group.position.z.toFixed(2)),
-                                rotY: Number(playerTurtle.group.rotation.y.toFixed(2)),
-                                isMoving,
-                                mouthOpen: Number(playerTurtle.mouthOpen.toFixed(2)),
-                                cosmetics: playerTurtle.cosmetics,
-                                updatedAt: Date.now()
-                            }).catch(() => {});
-                        }, 125);
-                    },
-                    leaveRoom() {
-                        if (syncInterval) clearInterval(syncInterval);
-                        if (unsubscribeRoom) unsubscribeRoom();
-                        if (activeRoomCode && currentUserId) {
-                            const myDoc = doc(db, 'artifacts', appId, 'public', 'data', `room_${activeRoomCode}`, currentUserId);
-                            deleteDoc(myDoc).catch(() => {});
-                        }
-                    }
-                };
+                if (auth.currentUser?.uid) {
+                    currentUserId = auth.currentUser.uid;
+                }
             }
         } catch (e) {
-            console.warn('Multiplayer offline fallback active:', e);
+            console.warn('Cloud auth fallback active:', e);
         }
+
+        function buildPayload() {
+            const isMoving = !!(keys['KeyW'] || keys['KeyS'] || keys['KeyA'] || keys['KeyD'] || keys['ArrowUp'] || keys['ArrowDown'] || keys['ArrowLeft'] || keys['ArrowRight']);
+            return {
+                uid: currentUserId,
+                name: playerState?.name || 'ShellFrost',
+                x: Number((playerTurtle?.group.position.x || 0).toFixed(2)),
+                y: Number((playerTurtle?.group.position.y || 0).toFixed(2)),
+                z: Number((playerTurtle?.group.position.z || 0).toFixed(2)),
+                rotY: Number((playerTurtle?.group.rotation.y || 0).toFixed(2)),
+                isMoving,
+                mouthOpen: Number((playerTurtle?.mouthOpen || 0).toFixed(2)),
+                cosmetics: playerTurtle?.cosmetics || {},
+                updatedAt: Date.now()
+            };
+        }
+
+        multiplayerAPI = {
+            ready: true,
+            async joinRoom(code) {
+                if (!code || !currentUserId) return;
+                if (unsubscribeRoom) { unsubscribeRoom(); unsubscribeRoom = null; }
+                if (syncInterval) { clearInterval(syncInterval); syncInterval = null; }
+                if (broadcastChannel) { broadcastChannel.close(); broadcastChannel = null; }
+                if (pruneTimer) { clearInterval(pruneTimer); pruneTimer = null; }
+
+                // 1. Same-browser multi-tab BroadcastChannel for instant local testing across tabs
+                if (typeof BroadcastChannel !== 'undefined') {
+                    broadcastChannel = new BroadcastChannel(`hexforge_room_${code}`);
+                    broadcastChannel.onmessage = (ev) => {
+                        const msg = ev.data;
+                        if (!msg || msg.uid === currentUserId) return;
+                        if (msg.type === 'leave') {
+                            removeRemotePlayer(msg.uid);
+                            updateOnlineCountUI();
+                        } else if (msg.type === 'state' && msg.payload) {
+                            upsertRemotePlayer(msg.uid, msg.payload);
+                            updateOnlineCountUI();
+                        }
+                    };
+                }
+
+                // 2. Cloud Firestore real-time room collection under /artifacts/{appId}/public/data/rooms_{code}
+                let myDoc = null;
+                if (db) {
+                    const roomCol = collection(db, 'artifacts', appId, 'public', 'data', `rooms_${code}`);
+                    myDoc = doc(roomCol, currentUserId);
+
+                    unsubscribeRoom = onSnapshot(roomCol, (snap) => {
+                        const seen = new Set();
+                        const now = Date.now();
+                        snap.forEach((docSnap) => {
+                            const uid = docSnap.id;
+                            if (uid === currentUserId) return;
+                            const data = docSnap.data();
+                            if (data.updatedAt && now - data.updatedAt > 15000) return;
+                            seen.add(uid);
+                            upsertRemotePlayer(uid, data);
+                        });
+
+                        Object.keys(remotePlayers).forEach((uid) => {
+                            if (!seen.has(uid)) {
+                                removeRemotePlayer(uid);
+                            }
+                        });
+                        updateOnlineCountUI();
+                    }, (err) => {
+                        console.warn('Firestore room listener error:', err);
+                    });
+                }
+
+                // Prune inactive peers who stopped sending updates
+                pruneTimer = setInterval(() => {
+                    const now = Date.now();
+                    let changed = false;
+                    Object.keys(remotePlayers).forEach((uid) => {
+                        if (remotePlayers[uid].lastSeen && now - remotePlayers[uid].lastSeen > 8000) {
+                            removeRemotePlayer(uid);
+                            changed = true;
+                        }
+                    });
+                    if (changed) updateOnlineCountUI();
+                }, 2000);
+
+                const pushState = () => {
+                    if (!playerTurtle || gameMode !== 'playing' || !activeRoomCode) return;
+                    const payload = buildPayload();
+                    if (broadcastChannel) {
+                        broadcastChannel.postMessage({ type: 'state', uid: currentUserId, payload });
+                    }
+                    if (myDoc && currentUserId) {
+                        setDoc(myDoc, payload, { merge: true }).catch(() => {});
+                    }
+                };
+
+                pushState();
+                syncInterval = setInterval(pushState, 120);
+            },
+            leaveRoom() {
+                const leavingCode = activeRoomCode;
+                if (syncInterval) { clearInterval(syncInterval); syncInterval = null; }
+                if (pruneTimer) { clearInterval(pruneTimer); pruneTimer = null; }
+                if (unsubscribeRoom) { unsubscribeRoom(); unsubscribeRoom = null; }
+                if (broadcastChannel) {
+                    broadcastChannel.postMessage({ type: 'leave', uid: currentUserId });
+                    broadcastChannel.close();
+                    broadcastChannel = null;
+                }
+                if (db && leavingCode && currentUserId) {
+                    const myDoc = doc(db, 'artifacts', appId, 'public', 'data', `rooms_${leavingCode}`, currentUserId);
+                    deleteDoc(myDoc).catch(() => {});
+                }
+            }
+        };
     </script>
 </body>
 </html>
