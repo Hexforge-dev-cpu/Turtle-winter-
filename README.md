@@ -259,7 +259,11 @@
 
             <!-- Shell Color -->
             <div>
-                <h3 class="text-xs uppercase tracking-wider text-sky-300 font-bold mb-2">Shell Paint</h3>
+                <h3 class="text-xs uppercase tracking-wider text-sky-300 font-bold mb-2">Shell Paint & Toggle</h3>
+                <div class="flex items-center justify-between bg-slate-800/90 p-2.5 rounded-xl border-2 border-slate-700 mb-2.5">
+                    <span class="text-xs font-bold text-white">Wearable Shell</span>
+                    <button id="wardrobe-shell-toggle" class="toon-btn bg-emerald-500 text-slate-950 text-xs font-bold px-3 py-1 rounded-lg cursor-pointer">Shell: ON</button>
+                </div>
                 <div class="flex flex-wrap gap-2.5">
                     <button data-color="#16a34a" class="shell-color-btn w-10 h-10 rounded-full border-3 border-white shadow-md cursor-pointer" style="background:#16a34a" title="Classic Green"></button>
                     <button data-color="#dc2626" class="shell-color-btn w-10 h-10 rounded-full border-3 border-slate-700 shadow-md cursor-pointer" style="background:#dc2626" title="Santa Red"></button>
@@ -267,6 +271,17 @@
                     <button data-color="#eab308" class="shell-color-btn w-10 h-10 rounded-full border-3 border-slate-700 shadow-md cursor-pointer" style="background:#eab308" title="Gold Star"></button>
                     <button data-color="#9333ea" class="shell-color-btn w-10 h-10 rounded-full border-3 border-slate-700 shadow-md cursor-pointer" style="background:#9333ea" title="Plum"></button>
                     <button data-color="#ec4899" class="shell-color-btn w-10 h-10 rounded-full border-3 border-slate-700 shadow-md cursor-pointer" style="background:#ec4899" title="Candy Pink"></button>
+                </div>
+            </div>
+
+            <!-- Character Species Selector: Turtle, Penguin, Dog, Cat -->
+            <div>
+                <h3 class="text-xs uppercase tracking-wider text-sky-300 font-bold mb-2">Character Species</h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <button data-species="turtle" class="species-btn toon-btn bg-emerald-600 text-white text-sm py-2 px-2 rounded-xl cursor-pointer">🐢 Turtle</button>
+                    <button data-species="penguin" class="species-btn toon-btn bg-sky-600 text-white text-sm py-2 px-2 rounded-xl cursor-pointer">🐧 Penguin</button>
+                    <button data-species="dog" class="species-btn toon-btn bg-amber-600 text-white text-sm py-2 px-2 rounded-xl cursor-pointer">🐶 Dog</button>
+                    <button data-species="cat" class="species-btn toon-btn bg-pink-600 text-white text-sm py-2 px-2 rounded-xl cursor-pointer">🐱 Cat</button>
                 </div>
             </div>
 
@@ -341,6 +356,9 @@
             </div>
             <button id="hud-cosmetics-btn" class="toon-btn bg-red-500 text-white text-sm font-bold px-3.5 py-2 rounded-xl cursor-pointer">
                 🎅 Wardrobe
+            </button>
+            <button id="hud-shell-btn" class="toon-btn bg-emerald-400 text-slate-950 text-sm font-bold px-3.5 py-2 rounded-xl cursor-pointer">
+                🐚 Shell: ON
             </button>
             <button id="hud-cam-btn" class="toon-btn bg-sky-400 text-slate-950 text-sm font-bold px-3.5 py-2 rounded-xl cursor-pointer">
                 🎥 3rd Person (V)
@@ -516,41 +534,47 @@
             canvas.width = 4;
             canvas.height = 1;
             const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#555555'; ctx.fillRect(0, 0, 1, 1);
-            ctx.fillStyle = '#999999'; ctx.fillRect(1, 0, 1, 1);
-            ctx.fillStyle = '#cccccc'; ctx.fillRect(2, 0, 1, 1);
-            ctx.fillStyle = '#ffffff'; ctx.fillRect(3, 0, 1, 1);
+            const colors = ['#64748b', '#94a3b8', '#cbd5e1', '#f8fafc'];
+            colors.forEach((c, i) => {
+                ctx.fillStyle = c;
+                ctx.fillRect(i, 0, 1, 1);
+            });
             const tex = new THREE.CanvasTexture(canvas);
             tex.minFilter = THREE.NearestFilter;
             tex.magFilter = THREE.NearestFilter;
             return tex;
         }
-        const toonGrad = createToonGradient();
+        const sharedToonGradient = createToonGradient();
 
-        function toonMat(color, opts = {}) {
+        function toonMat(hexColor, extra = {}) {
             return new THREE.MeshToonMaterial({
-                color: color,
-                gradientMap: toonGrad,
-                ...opts
+                color: new THREE.Color(hexColor),
+                gradientMap: sharedToonGradient,
+                ...extra
             });
         }
 
-        // Helper: Add cel-shaded black outline mesh around toon parts
-        function addOutline(mesh, scale = 1.07) {
-            const outlineMat = new THREE.MeshBasicMaterial({
-                color: 0x0f172a,
-                side: THREE.BackSide
-            });
-            const outline = new THREE.Mesh(mesh.geometry, outlineMat);
+        function addOutline(mesh, scale = 1.06, color = 0x1e293b) {
+            const outMat = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
+            const outline = new THREE.Mesh(mesh.geometry, outMat);
             outline.scale.setScalar(scale);
             mesh.add(outline);
+            return outline;
         }
 
-        // Helper: Build a charming STANDING Bipedal Toon Turtle Character
+        // Helper: Build a charming STANDING Bipedal Toon Character (Turtle, Penguin, Dog, or Cat)
         function createToonTurtle(options = {}) {
             const group = new THREE.Group();
-            const shellColor = options.shellColor || '#16a34a';
-            const skinColor = options.skinColor || '#4ade80';
+            const species = options.species || 'turtle';
+            const speciesPalette = {
+                turtle: { skin: '#4ade80', shell: '#16a34a', belly: '#fde047' },
+                penguin: { skin: '#1e293b', shell: '#38bdf8', belly: '#f8fafc' },
+                dog: { skin: '#d97706', shell: '#b45309', belly: '#fef3c7' },
+                cat: { skin: '#fb923c', shell: '#ea580c', belly: '#fff7ed' }
+            };
+            const pal = speciesPalette[species] || speciesPalette.turtle;
+            const shellColor = options.shellColor || pal.shell;
+            const skinColor = options.skinColor || pal.skin;
             const skinMat = toonMat(skinColor);
             const shellMat = toonMat(shellColor);
 
@@ -566,30 +590,33 @@
             addOutline(torso, 1.07);
             bodyPivot.add(torso);
 
-            // Yellow Plastron (Front Belly Plate)
+            // Front Belly Plate
             const bellyGeo = new THREE.BoxGeometry(0.95, 1.15, 0.35);
-            const belly = new THREE.Mesh(bellyGeo, toonMat('#fde047'));
+            const belly = new THREE.Mesh(bellyGeo, toonMat(pal.belly));
             belly.position.set(0, 0.64, 0.56);
             addOutline(belly, 1.06);
             bodyPivot.add(belly);
 
-            // Shell worn on the BACK
+            // Removable Shell worn on the BACK
+            const shellGroup = new THREE.Group();
+            shellGroup.position.set(0, 0.68, -0.35);
+            bodyPivot.add(shellGroup);
+
             const shellGeo = new THREE.SphereGeometry(0.95, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58);
             const shell = new THREE.Mesh(shellGeo, shellMat);
             shell.rotation.x = -Math.PI / 2;
             shell.scale.set(0.95, 0.75, 1.1);
-            shell.position.set(0, 0.68, -0.35);
             shell.castShadow = true;
             addOutline(shell, 1.06);
-            bodyPivot.add(shell);
+            shellGroup.add(shell);
 
             // Shell Rim around the back shell
             const rimGeo = new THREE.TorusGeometry(0.88, 0.14, 8, 20);
             const rim = new THREE.Mesh(rimGeo, toonMat('#fef08a'));
             rim.scale.set(0.95, 1.1, 1.0);
-            rim.position.set(0, 0.68, -0.32);
+            rim.position.z = 0.03;
             addOutline(rim, 1.08);
-            bodyPivot.add(rim);
+            shellGroup.add(rim);
 
             // Head Group (Upright on top of torso)
             const headGroup = new THREE.Group();
@@ -604,29 +631,53 @@
             addOutline(head, 1.08);
             headGroup.add(head);
 
-            // Articulated Lower Jaw / Mouth (Opens for Voice Chat!)
+            // Species-specific ears / beak / snout details
+            if (species === 'dog' || species === 'cat') {
+                [-1, 1].forEach(side => {
+                    const ear = new THREE.Mesh(
+                        species === 'cat' ? new THREE.ConeGeometry(0.22, 0.46, 8) : new THREE.BoxGeometry(0.24, 0.46, 0.16),
+                        toonMat(species === 'cat' ? '#ea580c' : '#92400e')
+                    );
+                    ear.position.set(side * 0.36, 0.56, 0.04);
+                    ear.rotation.z = side * (species === 'cat' ? -0.25 : 0.35);
+                    addOutline(ear, 1.09);
+                    headGroup.add(ear);
+                });
+                const nose = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), toonMat('#1e293b'));
+                nose.position.set(0, 0.05, 0.62);
+                headGroup.add(nose);
+            } else if (species === 'penguin') {
+                const beakTop = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.42, 8), toonMat('#f59e0b'));
+                beakTop.rotation.x = Math.PI / 2;
+                beakTop.position.set(0, 0.04, 0.66);
+                addOutline(beakTop, 1.1);
+                headGroup.add(beakTop);
+            }
+
+            // Clearly Visible Dark Mouth Cavity & Articulated Lower Jaw (Opens for Voice Chat!)
+            const mouthCavity = new THREE.Mesh(
+                new THREE.BoxGeometry(0.52, 0.28, 0.36),
+                new THREE.MeshBasicMaterial({ color: 0x2a0408 })
+            );
+            mouthCavity.position.set(0, -0.14, 0.42);
+            headGroup.add(mouthCavity);
+
             const jawPivot = new THREE.Group();
-            jawPivot.position.set(0, -0.14, 0.1);
+            jawPivot.position.set(0, -0.16, 0.12);
             headGroup.add(jawPivot);
 
-            const jawGeo = new THREE.SphereGeometry(0.45, 14, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55);
+            const jawGeo = new THREE.SphereGeometry(0.46, 14, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55);
             const jaw = new THREE.Mesh(jawGeo, skinMat);
-            jaw.scale.set(0.95, 0.72, 1.05);
-            addOutline(jaw, 1.08);
+            jaw.scale.set(0.98, 0.78, 1.12);
+            addOutline(jaw, 1.09);
             jawPivot.add(jaw);
 
-            // Cute pink tongue inside mouth
-            const tongueGeo = new THREE.SphereGeometry(0.24, 10, 8);
+            // Bright Pink Tongue inside mouth so lip-sync is super clear
+            const tongueGeo = new THREE.SphereGeometry(0.25, 10, 8);
             const tongue = new THREE.Mesh(tongueGeo, toonMat('#fb7185'));
-            tongue.position.set(0, -0.12, 0.22);
-            tongue.scale.set(0.9, 0.35, 1.1);
+            tongue.position.set(0, -0.04, 0.32);
+            tongue.scale.set(1.0, 0.45, 1.15);
             jawPivot.add(tongue);
-
-            // Dark inner mouth cavity
-            const cavity = new THREE.Mesh(new THREE.CircleGeometry(0.32, 12), new THREE.MeshBasicMaterial({ color: 0x450a0a }));
-            cavity.rotation.x = Math.PI / 2.2;
-            cavity.position.set(0, -0.05, 0.24);
-            headGroup.add(cavity);
 
             // Expressive Eyes (Blinkable)
             const eyeWhiteGeo = new THREE.SphereGeometry(0.16, 10, 10);
@@ -706,9 +757,12 @@
 
             const turtleObj = {
                 group,
+                species,
                 bodyPivot,
                 headGroup,
                 jawPivot,
+                mouthCavity,
+                shellGroup,
                 shellMat,
                 legs, // [leftLeg, rightLeg, leftArm, rightArm]
                 eyes: [leftEye, rightEye],
@@ -718,17 +772,55 @@
                 blinkTimer: Math.random() * 4 + 2,
                 walkPhase: 0,
                 mouthOpen: 0,
-                cosmetics: { hat: 'santa', neck: 'scarf-red', back: 'candycane', color: shellColor }
+                hasShell: options.hasShell !== undefined ? options.hasShell : true,
+                cosmetics: { hat: 'santa', neck: 'scarf-red', back: 'candycane', color: shellColor, hasShell: options.hasShell !== undefined ? options.hasShell : true, species }
             };
 
             applyCosmetics(turtleObj, {
                 hat: options.hat ?? 'santa',
                 neck: options.neck ?? 'scarf-red',
                 back: options.back ?? 'candycane',
-                color: shellColor
+                color: shellColor,
+                hasShell: turtleObj.hasShell
             });
 
             return turtleObj;
+        }
+
+        function setPlayerSpecies(species) {
+            if (!playerTurtle || !playerState) return;
+            const prevPos = playerTurtle.group.position.clone();
+            const prevRotY = playerTurtle.group.rotation.y;
+            const prevCosmetics = { ...playerTurtle.cosmetics, species };
+            scene.remove(playerTurtle.group);
+            playerTurtle = createToonTurtle({
+                species,
+                shellColor: prevCosmetics.color,
+                hat: prevCosmetics.hat,
+                neck: prevCosmetics.neck,
+                back: prevCosmetics.back,
+                hasShell: prevCosmetics.hasShell
+            });
+            playerTurtle.group.position.copy(prevPos);
+            playerTurtle.group.rotation.y = prevRotY;
+            scene.add(playerTurtle.group);
+            syncShellButtonsUI(prevCosmetics.hasShell);
+            showToast(`Switched character to ${species.toUpperCase()}!`);
+        }
+
+        function togglePlayerShell() {
+            if (!playerTurtle) return;
+            const nextState = !playerTurtle.cosmetics.hasShell;
+            applyCosmetics(playerTurtle, { hasShell: nextState });
+            syncShellButtonsUI(nextState);
+            showToast(nextState ? '🐚 Shell equipped!' : '✨ Shell removed!');
+        }
+
+        function syncShellButtonsUI(isOn) {
+            const hudBtn = document.getElementById('hud-shell-btn');
+            const wardBtn = document.getElementById('wardrobe-shell-toggle');
+            if (hudBtn) hudBtn.textContent = isOn ? '🐚 Shell: ON' : '🐚 Shell: OFF';
+            if (wardBtn) wardBtn.textContent = isOn ? 'Shell: ON' : 'Shell: OFF';
         }
         // Remove old bots spawner — replaced by Room Code Multiplayer
         function updateOnlineCountUI() {
@@ -782,6 +874,11 @@
         // Helper: Apply Christmas Cosmetics & Shell Paint to a Standing Turtle
         function applyCosmetics(t, cfg = {}) {
             if (!t) return;
+
+            if (cfg.hasShell !== undefined) {
+                t.cosmetics.hasShell = !!cfg.hasShell;
+                if (t.shellGroup) t.shellGroup.visible = !!cfg.hasShell;
+            }
 
             if (cfg.color !== undefined) {
                 t.cosmetics.color = cfg.color;
@@ -1287,6 +1384,13 @@
             document.getElementById('hud-cam-btn').addEventListener('click', toggleCameraMode);
             document.getElementById('settings-cam-toggle').addEventListener('click', toggleCameraMode);
 
+            document.getElementById('hud-shell-btn').addEventListener('click', togglePlayerShell);
+            document.getElementById('wardrobe-shell-toggle').addEventListener('click', togglePlayerShell);
+
+            document.querySelectorAll('.species-btn').forEach(btn => {
+                btn.addEventListener('click', () => setPlayerSpecies(btn.dataset.species));
+            });
+
             document.getElementById('hud-mic-btn').addEventListener('click', toggleMicrophone);
             document.getElementById('settings-mic-toggle').addEventListener('click', toggleMicrophone);
 
@@ -1368,12 +1472,16 @@
                 t.walkPhase += dt * 2.4;
                 t.legs.forEach(l => l.rotation.x *= 0.82);
                 t.bodyPivot.position.y = 0.85 + Math.sin(t.walkPhase) * 0.04;
-                t.bodyPivot.rotation.z = Math.sin(t.walkPhase * 0.5) * 0.025;
+                t.bodyPivot.rotation.z *= 0.85;
             }
 
-            // Smooth Articulated Jaw / Mouth Sync
-            t.mouthOpen += (mouthTarget - t.mouthOpen) * 0.32;
-            t.jawPivot.rotation.x = t.mouthOpen * 0.72;
+            // Smooth Articulated Jaw / Mouth Sync (Clearly visible mouth opening + tongue)
+            t.mouthOpen += (mouthTarget - t.mouthOpen) * 0.35;
+            t.jawPivot.rotation.x = t.mouthOpen * 0.92;
+            t.jawPivot.position.y = -0.16 - t.mouthOpen * 0.08;
+            if (t.mouthCavity) {
+                t.mouthCavity.scale.y = 0.25 + t.mouthOpen * 1.45;
+            }
         }
 
         // Main Game Loop
@@ -1445,10 +1553,10 @@
                     playerTurtle.group.rotation.y = yaw;
                 }
 
-                // Island Boundary clamp
+                // Island Boundary clamp (expanded for huge 102-radius winter map)
                 const distFromCenter = Math.hypot(playerTurtle.group.position.x, playerTurtle.group.position.z);
-                if (distFromCenter > 39) {
-                    const scale = 39 / distFromCenter;
+                if (distFromCenter > 102) {
+                    const scale = 102 / distFromCenter;
                     playerTurtle.group.position.x *= scale;
                     playerTurtle.group.position.z *= scale;
                 }
@@ -1576,10 +1684,12 @@
 
                                 if (!remotePlayers[uid]) {
                                     const t = createToonTurtle({
+                                        species: data.cosmetics?.species || 'turtle',
                                         shellColor: data.cosmetics?.color || '#0284c7',
                                         hat: data.cosmetics?.hat || 'santa',
                                         neck: data.cosmetics?.neck || 'scarf-red',
-                                        back: data.cosmetics?.back || 'none'
+                                        back: data.cosmetics?.back || 'none',
+                                        hasShell: data.cosmetics?.hasShell !== undefined ? data.cosmetics.hasShell : true
                                     });
                                     t.group.position.set(data.x || 0, data.y || 0, data.z || 0);
                                     scene.add(t.group);
